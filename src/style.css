@@ -1109,3 +1109,130 @@ nav button:not([aria-current]) svg {
     }
   }
 }
+.tabs {
+  display: none;
+}
+.planLink,
+.extras button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: right;
+  gap: 14px;
+  padding: 16px 20px;
+  margin: 14px 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.planLink {
+  background: var(--soft);
+  border-inline-start: 4px solid var(--accent);
+}
+.planLink strong {
+  font-size: 0.86rem;
+}
+.extras span {
+  flex: 1;
+}
+.planLink small,
+.extras small {
+  display: block;
+}
+.plan .group {
+  flex-wrap: wrap;
+}
+.plan .line,
+.plan small {
+  margin-top: 16px;
+}
+@media (max-width: 760px) {
+  body {
+    --bar: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--bar) + 24px);
+  }
+  body:has(.dock.visible) {
+    padding-bottom: calc(var(--bar) + 145px);
+  }
+  .layout > nav,
+  .heading button,
+  .dock:not(.visible),
+  .grid button:first-child,
+  .grid button:nth-child(3),
+  .grid button:last-child {
+    display: none;
+  }
+  nav.tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 50;
+    height: var(--bar);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    background: var(--card);
+    margin: 0;
+    border-top: 1px solid var(--line);
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -4px 22px #092e2810;
+    overflow: visible;
+  }
+  .tabs button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--dim);
+    font-size: clamp(11px, 3.1vw, 14px);
+    font-weight: 700;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+    min-height: 0;
+    background: transparent;
+    border: 0;
+    white-space: nowrap;
+  }
+  .tabs button svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+  }
+  .tabs button:is([aria-current], .inMore) {
+    background: var(--soft);
+    color: var(--text);
+    border-radius: 16px;
+  }
+  .dock.visible {
+    bottom: var(--bar);
+    padding: 6px 0;
+    border-radius: 18px 18px 0 0;
+  }
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .planLink {
+    padding: 13px;
+  }
+  output {
+    bottom: calc(var(--bar) + 130px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tabs button[aria-current] svg,
+    .dock.visible {
+      animation: appear 0.24s ease-out;
+    }
+  }
+}
+@media (max-width: 760px) {
+  .dock.visible {
+    animation: none;
+  }
+}
+@media (min-width: 761px) {
+  .grid button:last-child {
+    grid-column: span 2;
+  }
+}

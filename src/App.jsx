@@ -1,3 +1,4 @@
+import Plan from "./Plan";
 import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import {
@@ -184,9 +185,29 @@ function Garden() {
     </svg>
   );
 }
+const routes = [
+  "home",
+  "audio",
+  "quran",
+  "dua",
+  "azkar",
+  "counter",
+  "daily",
+  "giving",
+  "more",
+];
+const readPage = () => Math.max(0, routes.indexOf(location.hash.slice(1)));
 function App() {
+  E(() => {
+    const back = () => {
+      P(readPage());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", back);
+    return () => window.removeEventListener("hashchange", back);
+  }, []);
   const [search, searchFor] = S(""),
-    [page, P] = S(0),
+    [page, P] = S(() => readPage()),
     [night, N] = useSaved("dark", false),
     [font, F] = useSaved("font", 17),
     [fav, V] = useSaved("fav", []),
@@ -211,11 +232,12 @@ function App() {
     queue = R(tracks),
     [id, title, l, r] = active;
   const go = (i) => {
+    if (readPage() !== i) location.hash = routes[i];
     P(i);
     window.scrollTo(0, 0);
   };
   E(() => {
-    if (page > 0)
+    if (page > 0 && innerWidth > 760)
       document
         .querySelector("nav [aria-current]")
         ?.scrollIntoView({ inline: "center", block: "nearest" });
@@ -337,8 +359,22 @@ function App() {
         <main key={page}>
           {page !== 0 && (
             <div className="line heading">
-              <h1>{sections[page]}</h1>
+              <h1>{page === 8 ? "المزيد" : sections[page]}</h1>
               <button onClick={() => go(0)}>الرئيسية ←</button>
+            </div>
+          )}
+          {page === 8 && (
+            <div className="extras">
+              {[6, 3, 5, 7].map((i) => (
+                <button key={i} onClick={() => go(i)}>
+                  <I n={i} />
+                  <span>
+                    {sections[i]}
+                    <small>{hints[i]}</small>
+                  </span>
+                  ←
+                </button>
+              ))}
             </div>
           )}
           {page === 0 && (
@@ -367,16 +403,19 @@ function App() {
                 </span>
                 <em>كل التلاوات ←</em>
               </button>
+              <Plan open={() => go(6)} />
               <div className="grid">
-                {sections.slice(2).map((s, j) => (
-                  <button key={s} onClick={() => go(j + 2)}>
-                    <I n={j + 2} />
-                    <span>
-                      <b>{s}</b>
-                      <small>{hints[j + 2]}</small>
-                    </span>
-                  </button>
-                ))}
+                {sections.slice(2).map((s, j) =>
+                  j === 4 ? null : (
+                    <button key={s} onClick={() => go(j + 2)}>
+                      <I n={j + 2} />
+                      <span>
+                        <b>{s}</b>
+                        <small>{hints[j + 2]}</small>
+                      </span>
+                    </button>
+                  ),
+                )}
               </div>
               <aside>
                 <div className="line">
@@ -555,7 +594,30 @@ function App() {
           )}
         </main>
       </div>
-      <div className="dock">
+      <nav className="tabs" aria-label="التنقل الرئيسي">
+        {[0, 1, 2, 4, 8].map((i, j) => (
+          <button
+            key={i}
+            aria-current={page === i ? "page" : undefined}
+            className={i === 8 && [3, 5, 6, 7].includes(page) ? "inMore" : ""}
+            onClick={() => go(i)}
+          >
+            {i === 8 ? (
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                {[4, 12, 20].map((x) => (
+                  <circle key={x} cx={x} cy="12" r="2" fill="currentColor" />
+                ))}
+              </svg>
+            ) : (
+              <I n={i} />
+            )}{" "}
+            {["الرئيسية", "تلاوات أبي", "المصحف", "الأذكار", "المزيد"][j]}
+          </button>
+        ))}
+      </nav>
+      <div
+        className={"dock " + (page === 1 || playing || error ? "visible" : "")}
+      >
         <audio
           ref={voice}
           loop={loop}

@@ -1,3 +1,4 @@
+import Plan from "./Plan";
 import { normalize, S, useSaved, names, phrases } from "./shared";
 const num = (x) => x.toLocaleString("ar-EG");
 function Quran({ pause }) {
@@ -95,6 +96,8 @@ function Daily() {
   const [done, set] = useSaved("day" + new Date().toDateString(), []);
   return (
     <article>
+      <Plan />
+      <h2>أعمال اليوم</h2>
       <b>أنجزت {num(done.length)} من ٦</b>
       <progress value={done.length} max="6" />
       {[
