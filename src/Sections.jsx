@@ -1,26 +1,12 @@
-import { S, useSaved, names, phrases } from "./shared";
+import { normalize, S, useSaved, names, phrases } from "./shared";
 const num = (x) => x.toLocaleString("ar-EG");
 function Quran({ pause }) {
-  const [n, set] = useSaved("surah", 1),
+  const [term, search] = S(""),
+    [n, set] = useSaved("surah", 1),
     [err, X] = S(false);
   return (
     <article>
-      <label>
-        اختر السورة{" "}
-        <select
-          value={n}
-          onChange={(e) => {
-            set(+e.target.value);
-            X(false);
-          }}
-        >
-          {names.map((s, i) => (
-            <option key={i} value={i + 1}>
-              {num(i + 1)} · {s}
-            </option>
-          ))}
-        </select>
-      </label>
+      <h2>سورة {names[n - 1]}</h2>
       <p>تلاوة مشاري راشد العفاسي</p>
       <audio
         id="quranAudio"
@@ -44,6 +30,35 @@ function Quran({ pause }) {
         قراءة سورة {names[n - 1]} ↗
       </a>
       <small>يحتاج المصحف إلى الإنترنت. تلاوات أبي محفوظة مع الموقع.</small>
+      <div className="catalog">
+        <input
+          type="search"
+          aria-label="بحث في المصحف"
+          placeholder="ابحث باسم السورة أو رقمها"
+          value={term}
+          onChange={(e) => search(e.target.value)}
+        />
+        <div className="choices book">
+          {names.map((name, i) =>
+            normalize(name).includes(normalize(term)) ||
+            [String(i + 1), num(i + 1)].includes(term.trim()) ? (
+              <button
+                key={name}
+                aria-pressed={n === i + 1}
+                onClick={() => {
+                  set(i + 1);
+                  X(false);
+                  window.scrollTo(0, 0);
+                }}
+              >
+                <span>{num(i + 1)}</span>
+                {name}
+              </button>
+            ) : null,
+          )}
+          <small>لا توجد سورة بهذا الاسم أو الرقم</small>
+        </div>
+      </div>
     </article>
   );
 }
@@ -86,17 +101,13 @@ function Counter() {
   let x = c[n] || 0;
   return (
     <article className="center">
-      <select
-        aria-label="اختر الذكر"
-        value={n}
-        onChange={(e) => set(+e.target.value)}
-      >
+      <div className="choices phrases">
         {phrases.map((s, i) => (
-          <option key={s} value={i}>
+          <button key={s} aria-pressed={i === n} onClick={() => set(i)}>
             {s}
-          </option>
+          </button>
         ))}
-      </select>
+      </div>
       <button className="tap" onClick={() => C({ ...c, [n]: x + 1 })}>
         {num(x)}
         <small>اضغط للعدّ</small>

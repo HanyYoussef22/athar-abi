@@ -32,3 +32,9 @@ export {
   captions,
   phrases,
 };
+export const normalize = (x) =>
+  x
+    .trim()
+    .replace(/[إأآ]/g, "ا")
+    .replace(/[ً-ْ]/g, "")
+    .replace(/^سورة\s+/, "");

@@ -848,3 +848,155 @@ nav button:not([aria-current]) svg {
     gap: 5px;
   }
 }
+@font-face {
+  font-family: Amiri;
+  src: url(./amiri-400.woff2) format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: Amiri;
+  src: url(./amiri-700.woff2) format("woff2");
+  font-display: swap;
+  font-weight: 700;
+}
+.browse {
+  margin-bottom: 16px;
+}
+.modes,
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.modes {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+.modes button,
+.modes button[aria-pressed="true"] {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--dim);
+  padding: 6px 12px;
+}
+.modes button[aria-pressed="true"] {
+  color: var(--text);
+  font-weight: bold;
+  box-shadow: inset 0 -3px var(--accent);
+}
+.choices button {
+  border-radius: 24px;
+  font-size: 0.92rem;
+  min-height: 40px;
+  padding: 5px 14px;
+}
+.choices button[aria-pressed="true"] {
+  border-color: transparent;
+}
+.phrases {
+  justify-content: center;
+}
+.catalog {
+  margin-top: 22px;
+}
+.catalog input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font: inherit;
+  padding: 10px 14px;
+  color: inherit;
+  border-radius: 14px;
+  margin-bottom: 12px;
+}
+.book {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 8px;
+}
+.book button {
+  justify-content: flex-start;
+  border-radius: 12px;
+}
+.book span {
+  color: var(--accent);
+  min-width: 2ch;
+}
+.book button[aria-pressed="true"] span {
+  color: #ffe4ac;
+}
+.book button ~ small {
+  display: none;
+}
+@media (max-width: 650px) {
+  .filtersList {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px 2px 9px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent) transparent;
+  }
+  .filtersList button {
+    flex: none;
+  }
+  .filters {
+    margin-bottom: 0;
+  }
+  .modes {
+    margin-bottom: 4px;
+  }
+  .browse {
+    margin-bottom: 8px;
+  }
+  .book {
+    grid-template-columns: 1fr 1fr;
+  }
+  .book button {
+    padding: 6px;
+    font-size: 0.85rem;
+  }
+  .phrases button {
+    padding: 6px 10px;
+  }
+  .filters input {
+    min-width: 100%;
+  }
+}
+.saveAudio {
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.85rem;
+  gap: 5px;
+}
+@media (max-width: 650px) {
+  .row {
+    gap: 3px;
+  }
+  .row > button[aria-pressed] {
+    width: 42px;
+    padding: 4px;
+  }
+  .saveAudio {
+    flex-direction: column;
+    gap: 0;
+    line-height: 1.25;
+    font-size: 0.72rem;
+    padding: 4px 6px;
+    min-width: 46px;
+  }
+  .saveAudio svg {
+    width: 19px;
+  }
+  .row .song {
+    padding: 6px 3px;
+    gap: 5px;
+  }
+  .row .song small {
+    font-size: 0.72rem;
+  }
+  .row time {
+    font-size: 0.76rem;
+  }
+}

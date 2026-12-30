@@ -12,18 +12,14 @@ import {
   prayers,
   captions,
 } from "./shared";
-import "@fontsource/amiri/arabic-400.css";
-import "@fontsource/amiri/arabic-700.css";
+
 import "@fontsource/tajawal/arabic-400.css";
 import "@fontsource/tajawal/arabic-700.css";
 import "./style.css";
 const Sections = lazy(() => import("./Sections"));
-const normalize = (x) =>
-  x
-    .trim()
-    .replace(/[إأآ]/g, "ا")
-    .replace(/[ً-ْ]/g, "")
-    .replace(/^سورة\s+/, "");
+const surahs = names.filter((name) => tracks.some((t) => t[1] === name));
+const dates = [...new Set(tracks.map((t) => t[0].slice(0, 8)))].reverse();
+import { normalize } from "./shared";
 const sections = [
   "الرئيسية",
   "تلاوات أبي",
@@ -88,7 +84,17 @@ const date = (id) =>
     year: "numeric",
   });
 const label = (id) => date(id) + " · مقطع " + num(+id.split("-")[1]);
-const src = (id) => import.meta.env.BASE_URL + "audio/" + id + ".mp3?v=3";
+const filename = ([id, title]) =>
+  "أثر أبي - " +
+  title +
+  " - " +
+  id.slice(0, 8) +
+  " - " +
+  id.slice(9, 15) +
+  " - مقطع " +
+  id.split("-")[1] +
+  ".mp3";
+const src = (id) => import.meta.env.BASE_URL + "audio/" + id + ".mp3?v=4";
 function Garden() {
   return (
     <svg
@@ -196,9 +202,11 @@ function App() {
     [dur, D] = S(0),
     [query, Q] = S(""),
     [day, Y] = S(""),
+    [byDate, setByDate] = S(false),
     [liked, K] = S(false),
     [error, X] = S(false);
-  const voice = R(),
+  const lastWrite = R(-1),
+    voice = R(),
     timer = R(),
     queue = R(tracks),
     [id, title, l, r] = active;
@@ -352,7 +360,10 @@ function App() {
                 <I n={1} />
                 <span>
                   <b>القرآن بصوت أبي</b>
-                  <small>{num(tracks.length)} مقطعًا من {num(new Set(tracks.map(t=>t[1])).size)} سورة</small>
+                  <small>
+                    {num(tracks.length)} مقطعًا من{" "}
+                    {num(new Set(tracks.map((t) => t[1])).size)} سورة
+                  </small>
                 </span>
                 <em>كل التلاوات ←</em>
               </button>
@@ -415,34 +426,11 @@ function App() {
                   placeholder="ابحث باسم السورة"
                   aria-label="بحث"
                   value={search}
-                  onChange={(e) => searchFor(e.target.value)}
+                  onChange={(e) => {
+                    Q("");
+                    searchFor(e.target.value);
+                  }}
                 />
-                <select
-                  aria-label="السورة"
-                  value={query}
-                  onChange={(e) => Q(e.target.value)}
-                >
-                  <option value="">كل السور</option>
-                  {names
-                    .filter((s) => tracks.some((t) => t[1] === s))
-                    .map((s) => (
-                      <option key={s}>{s}</option>
-                    ))}
-                </select>
-                <select
-                  aria-label="تاريخ التسجيل"
-                  value={day}
-                  onChange={(e) => Y(e.target.value)}
-                >
-                  <option value="">كل التواريخ</option>
-                  {[...new Set(tracks.map((t) => t[0].slice(0, 8)))].map(
-                    (x) => (
-                      <option value={x} key={x}>
-                        {date(x)}
-                      </option>
-                    ),
-                  )}
-                </select>
                 <button aria-pressed={liked} onClick={() => K(!liked)}>
                   المفضلة
                 </button>
@@ -457,9 +445,39 @@ function App() {
                   عرض الكل
                 </button>
               </div>
+              <div className="browse">
+                <div className="modes">
+                  <button
+                    aria-pressed={!byDate}
+                    onClick={() => setByDate(false)}
+                  >
+                    السور{query ? " · " + query : ""}
+                  </button>
+                  <button aria-pressed={byDate} onClick={() => setByDate(true)}>
+                    التواريخ{day ? " · " + date(day) : ""}
+                  </button>
+                </div>
+                <div className="choices filtersList" key={String(byDate)}>
+                  {(byDate ? dates : surahs).map((x) => (
+                    <button
+                      key={x}
+                      aria-pressed={byDate ? day === x : query === x}
+                      onClick={() => {
+                        if (byDate) Y(day === x ? "" : x);
+                        else {
+                          searchFor("");
+                          Q(query === x ? "" : x);
+                        }
+                      }}
+                    >
+                      {byDate ? date(x) : x}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <small>
-                {num(rows.length)} من {num(tracks.length)} · بعض التسجيلات تبدأ أو تنتهي أثناء
-                التلاوة.
+                {num(rows.length)} من {num(tracks.length)} · بعض التسجيلات تبدأ
+                أو تنتهي أثناء التلاوة.
               </small>
               {rows.length === 0 && (
                 <p>
@@ -489,6 +507,15 @@ function App() {
                     <time dir="ltr">{time(t[3] - t[2])}</time>
                   </button>
                   {heart(t[0])}
+                  <a
+                    className="saveAudio"
+                    href={src(t[0])}
+                    download={filename(t)}
+                    aria-label={"تحميل سورة " + t[1] + " " + label(t[0])}
+                  >
+                    <I n={13} />
+                    تحميل
+                  </a>
                 </div>
               ))}
             </>
@@ -560,11 +587,19 @@ function App() {
             document.querySelector("#quranAudio")?.pause();
             save("last", id);
           }}
-          onPause={(e) => B(!e.currentTarget.paused)}
+          onPause={(e) => {
+            const a = e.currentTarget;
+            B(!a.paused);
+            if (a.paused && a.currentTime && !a.ended)
+              save("at" + id, a.currentTime);
+          }}
           onTimeUpdate={(e) => {
             let t = e.target.currentTime;
             T(t);
-            if (t > 0) save("at" + id, t);
+            if (t > 0 && lastWrite.current !== Math.floor(t)) {
+              lastWrite.current = Math.floor(t);
+              save("at" + id, t);
+            }
           }}
           onLoadedMetadata={(e) => D(e.target.duration)}
           onError={() => X(true)}
@@ -622,7 +657,7 @@ function App() {
             {heart(id)}
             <a
               href={src(id)}
-              download={title + "-" + id + ".mp3"}
+              download={filename(active)}
               aria-label="تحميل المقطع"
             >
               <I n={13} />
