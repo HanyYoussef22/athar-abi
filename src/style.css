@@ -1000,3 +1000,112 @@ nav button:not([aria-current]) svg {
     font-size: 0.76rem;
   }
 }
+.periods,
+.reader {
+  max-width: 680px;
+  margin: 1rem auto;
+}
+.periods {
+  display: flex;
+  background: var(--soft);
+  padding: 5px;
+  border-radius: 18px;
+}
+.periods button {
+  flex: 1;
+  background: transparent;
+  border: none;
+  padding: 10px 2px;
+  border-radius: 14px;
+}
+.periods button[aria-pressed="true"],
+.reader .count {
+  background: #155448;
+  color: #fff;
+}
+.reader article {
+  text-align: center;
+  padding: clamp(12px, 3vw, 32px);
+}
+.reader p {
+  font:
+    1.36rem/2 Amiri,
+    serif;
+  white-space: pre-line;
+  margin: 0 auto 1rem;
+}
+.reader select,
+.reader .count {
+  width: 100%;
+  max-width: none;
+  padding: 12px;
+  border-radius: 14px;
+}
+.reader .count {
+  margin-bottom: 10px;
+}
+.reader button:disabled:not(.count) {
+  opacity: 0.45;
+}
+.reader a {
+  color: var(--text);
+}
+.meter {
+  height: 5px;
+  background: var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 10px 0 18px;
+}
+.meter div {
+  height: 100%;
+  background: var(--accent);
+}
+.reader span {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes beat {
+    from {
+      transform: scale(0.93);
+    }
+  }
+  @keyframes glow {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  main,
+  .reader article {
+    animation: appear 0.32s ease-out;
+  }
+  .reader span {
+    animation: beat 0.2s ease-out;
+  }
+  .garden circle {
+    animation: glow 5s ease-in-out infinite;
+  }
+  .meter div {
+    transition: width 0.32s ease;
+  }
+  button {
+    transition:
+      transform 0.18s,
+      background-color 0.22s;
+  }
+  button:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) {
+    .grid button:hover,
+    .featured:hover {
+      transform: translateY(-3px);
+    }
+  }
+}

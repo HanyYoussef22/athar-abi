@@ -62,39 +62,7 @@ function Quran({ pause }) {
     </article>
   );
 }
-function Dhikr({ copy }) {
-  const [tab, set] = S(0);
-  return (
-    <>
-      <div className="group">
-        {["الصباح", "المساء", "النوم"].map((s, i) => (
-          <button key={s} aria-pressed={tab === i} onClick={() => set(i)}>
-            {s}
-          </button>
-        ))}
-      </div>
-      {(tab === 2
-        ? [
-            "باسمك اللهم أموت وأحيا.",
-            "اللهم قني عذابك يوم تبعث عبادك.",
-            "سبحان الله ٣٣ مرة، والحمد لله ٣٣ مرة، والله أكبر ٣٤ مرة.",
-          ]
-        : [
-            tab
-              ? "اللهم بك أمسينا، وبك أصبحنا، وبك نحيا، وبك نموت، وإليك المصير."
-              : "اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور.",
-            "بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم. (٣ مرات)",
-            "سبحان الله وبحمده. (١٠٠ مرة)",
-          ]
-      ).map((x) => (
-        <article key={x}>
-          <p>{x}</p>
-          <button onClick={() => copy(x)}>نسخ الذكر</button>
-        </article>
-      ))}
-    </>
-  );
-}
+import Dhikr from "./Reader";
 function Counter() {
   const [n, set] = useSaved("phrase", 0),
     [c, C] = useSaved("counts", {});

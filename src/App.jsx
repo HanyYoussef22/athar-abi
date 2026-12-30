@@ -1,4 +1,4 @@
-﻿import React, { lazy, Suspense } from "react";
+import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import {
   S,
@@ -334,7 +334,7 @@ function App() {
             </button>
           ))}
         </nav>
-        <main>
+        <main key={page}>
           {page !== 0 && (
             <div className="line heading">
               <h1>{sections[page]}</h1>
@@ -391,27 +391,6 @@ function App() {
                 </div>
                 <p>{prayers[new Date().getDate() % prayers.length]}</p>
               </aside>
-              <h2>أحدث التلاوات</h2>
-              {[...tracks]
-                .reverse()
-                .slice(0, 3)
-                .map((t) => (
-                  <button
-                    key={t[0]}
-                    className="song recent"
-                    onClick={() => {
-                      queue.current = tracks;
-                      t === active ? toggle() : load(t);
-                    }}
-                  >
-                    <I n={t === active && playing ? 9 : 8} />
-                    <span>
-                      سورة {t[1]}
-                      <small>{label(t[0])}</small>
-                    </span>
-                    <time dir="ltr">{time(t[3] - t[2])}</time>
-                  </button>
-                ))}
               <footer>
                 كان أبي يحفظ جزءًا من القرآن الكريم. اللهم ارفعه بكل آية حفظها
                 درجةً في الجنة.
