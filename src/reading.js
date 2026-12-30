@@ -27,3 +27,38 @@ export function swipe(move) {
     },
   };
 }
+import { S, E } from "./shared";
+export function useReading(route) {
+  const home = "#" + route,
+    path = home + "/read";
+  const [active, set] = S(location.hash === path);
+  E(() => {
+    const sync = () => set(location.hash === path);
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  function enter() {
+    if (location.hash !== path) {
+      history.pushState({ reader: true }, "", path);
+      set(true);
+    }
+    window.scrollTo(0, 0);
+  }
+  function leave() {
+    if (history.state?.reader) history.back();
+    else {
+      history.replaceState(null, "", home);
+      set(false);
+      window.scrollTo(0, 0);
+    }
+  }
+  E(() => {
+    if (!active) return;
+    function escape(e) {
+      if (e.key === "Escape") leave();
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [active]);
+  return [active, enter, leave];
+}

@@ -196,7 +196,8 @@ const routes = [
   "giving",
   "more",
 ];
-const readPage = () => Math.max(0, routes.indexOf(location.hash.slice(1)));
+const readPage = () =>
+  Math.max(0, routes.indexOf(location.hash.slice(1).split("/")[0]));
 function App() {
   E(() => {
     const back = () => {

@@ -59,7 +59,7 @@ export default function Plan({ open }) {
               <div className="group">
                 <a
                   className="solid"
-                  href="#quran"
+                  href="#quran/read"
                   onClick={() => save("openAt", start)}
                 >
                   اقرأ الورد
@@ -92,3 +92,4 @@ export default function Plan({ open }) {
     </article>
   );
 }
+

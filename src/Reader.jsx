@@ -1,5 +1,5 @@
-import { clean, swipe } from "./reading";
-import { S, useSaved } from "./shared";
+import { clean, swipe, useReading } from "./reading";
+import { S, useSaved, get, save } from "./shared";
 import { useEffect } from "react";
 const num = (x) => x.toLocaleString("ar-EG");
 const b = "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ\n";
@@ -171,20 +171,21 @@ function list(i) {
     ["الصلاة على النبي", 10, "اللهم صلِّ وسلِّم على نبينا محمد."],
   ];
 }
-function Book({ tab, copy, pause }) {
+function Book({ tab, copy, pause, initial, leave }) {
   const rows = list(tab),
     [counts, set] = useSaved("azkar" + tab, {}),
     today = new Date().toDateString(),
     c = counts.date === today ? counts : {};
-  const [j, J] = S(() =>
-    Math.max(
-      0,
-      rows.findIndex(([, n], k) => c[k] !== n),
-    ),
+  const [j, J] = S(
+    () =>
+      initial ??
+      Math.max(
+        0,
+        rows.findIndex(([, n], k) => c[k] !== n),
+      ),
   );
-  const [query, Q] = S(""),
-    [favs, V] = useSaved("savedDhikr", []),
-    [only, O] = S(false),
+  const [favs, V] = useSaved("savedDhikr", []),
+    [more, Z] = S(false),
     [err, X] = S(false);
   const key = tab + "-" + j,
     clip =
@@ -199,15 +200,6 @@ function Book({ tab, copy, pause }) {
               : tab === 1
                 ? [97, 98][j - 20]
                 : [93, 94, 95, 96, 98][j - 20];
-  const filtered = rows
-    .map(([s, , v], i) => ({ s, v, i }))
-    .filter(
-      ({ i, s, v }) =>
-        (!only || favs.includes(tab + "-" + i)) &&
-        (!query ||
-          clean(s + " " + v).includes(clean(query)) ||
-          clean(query) == String(i + 1)),
-    );
   const [title, n, x] = rows[j],
     v = c[j] || 0,
     done = rows.filter(([, m], k) => c[k] === m).length;
@@ -215,92 +207,69 @@ function Book({ tab, copy, pause }) {
     if (k < 0 || k >= rows.length) return;
     J(k);
     X(false);
-    Q("");
-    O(false);
+    Z(false);
+    save("dhPos" + tab, { today, j: k });
     window.scrollTo(0, 0);
   }
   return (
-    <section className="reader">
+    <section className="reader immersive quiet">
       <div className="line">
+        <button onClick={leave}>→ الأذكار</button>
         <small>
-          اكتمل {num(done)} من {num(rows.length)}
+          {periods[tab]} · {num(j + 1)} / {num(rows.length)}
         </small>
-        <button onClick={() => copy(x)}>نسخ الذكر</button>
+        <button
+          aria-expanded={more}
+          aria-label="خيارات الذكر"
+          onClick={() => Z(!more)}
+        >
+          •••
+        </button>
       </div>
       <div className="meter">
         <div style={{ width: (100 * done) / rows.length + "%" }} />
       </div>
-      <div className="azsearch">
-        <input
-          type="search"
-          placeholder="ابحث بنص الذكر أو رقمه"
-          aria-label="بحث في الأذكار"
-          value={query}
-          onChange={(e) => Q(e.target.value)}
-        />
-        <button aria-pressed={only} onClick={() => O(!only)}>
-          المفضلة
-        </button>
-      </div>
-      {(query || only) && (
-        <div className="entries">
-          {filtered.map(({ s, i }) => (
-            <button key={i} onClick={() => move(i)}>
-              {num(i + 1)} · {s}
+      {more && (
+        <div className="extraDhikr">
+          <div className="line">
+            <button onClick={() => copy(x)}>نسخ الذكر</button>
+            <button
+              aria-pressed={favs.includes(key)}
+              onClick={() =>
+                V(
+                  favs.includes(key)
+                    ? favs.filter((v) => v !== key)
+                    : [...favs, key],
+                )
+              }
+            >
+              {favs.includes(key) ? "♥ محفوظ" : "♡ حفظ"}
             </button>
-          ))}
-          {!filtered.length && <small>لا توجد نتائج في هذا القسم.</small>}
+          </div>
+          <small>
+            استمع من حصن المسلم{" "}
+            {clip === 76
+              ? "· الإخلاص والمعوّذتان معًا"
+              : clip === 106
+                ? "· التسبيح والتحميد والتكبير معًا"
+                : tab === 1
+                  ? "· قد يتضمن صيغة الصباح"
+                  : ""}
+          </small>
+          <audio
+            controls
+            id="quranAudio"
+            preload="none"
+            onPlay={pause}
+            onError={() => X(true)}
+            src={"https://www.hisnmuslim.com/audio/ar/" + clip + ".mp3"}
+          />
+          {err && <small role="alert">تعذّر تحميل تسجيل الذكر.</small>}
         </div>
       )}
-      <select
-        aria-label="فهرس الأذكار"
-        value={j}
-        onChange={(e) => move(+e.target.value)}
-      >
-        {rows.map(([s, m], k) => (
-          <option key={s} value={k}>
-            {num(k + 1)} · {s} {c[k] === m ? "✓" : ""}
-          </option>
-        ))}
-      </select>
       <article key={j} {...swipe((d) => move(j + d))}>
-        <div className="line">
-          <b>
-            {num(j + 1)} / {num(rows.length)}
-          </b>
-          <button
-            aria-pressed={favs.includes(key)}
-            onClick={() =>
-              V(
-                favs.includes(key)
-                  ? favs.filter((v) => v !== key)
-                  : [...favs, key],
-              )
-            }
-          >
-            {favs.includes(key) ? "♥ محفوظ" : "♡ حفظ"}
-          </button>
-        </div>
+        <small>{title}</small>
         <p>{x}</p>
-        <small>
-          استمع من حصن المسلم{" "}
-          {clip === 76
-            ? "· الإخلاص والمعوّذتان معًا"
-            : clip === 106
-              ? "· التسبيح والتحميد والتكبير معًا"
-              : tab === 1
-                ? "· قد يتضمن صيغة الصباح"
-                : ""}
-        </small>
-        <audio
-          controls
-          id="quranAudio"
-          preload="none"
-          onPlay={pause}
-          onError={() => X(true)}
-          src={"https://www.hisnmuslim.com/audio/ar/" + clip + ".mp3"}
-        />
-        {err && <small role="alert">تعذّر تحميل تسجيل الذكر.</small>}
         <button
           className="count"
           disabled={v === n}
@@ -334,38 +303,117 @@ function Book({ tab, copy, pause }) {
       {done === rows.length && (
         <p role="status">أتممت الأذكار، تقبّل الله منك.</p>
       )}
-      {tab !== 2 && (
-        <small>
-          المرجع ·{" "}
-          <a
-            href="https://d1.islamhouse.com/data/ar/ih_books/single_01/ar_Hisn_Almuslim1436.pdf#page=54"
-            target="_blank"
-            rel="noreferrer"
-          >
-            حصن المسلم، الباب ٢٧
-          </a>
-        </small>
-      )}
     </section>
   );
 }
+const periods = ["الصباح", "المساء", "النوم"];
 export default function Dhikr({ copy, pause }) {
-  const [tab, set] = useSaved("period", new Date().getHours() >= 15 ? 1 : 0);
-  const [date, D] = S(new Date().toDateString());
+  const [active, enter, leave] = useReading("azkar"),
+    [tab, set] = useSaved("period", 0),
+    [initial, I] = S(null),
+    [query, Q] = S(""),
+    [liked, L] = S(false),
+    [date, D] = S(new Date().toDateString());
   useEffect(() => {
-    const id = setInterval(() => D(new Date().toDateString()), 15000);
+    let id = setInterval(() => D(new Date().toDateString()), 15000);
     return () => clearInterval(id);
   }, []);
+  function open(t, i) {
+    pause();
+    set(t);
+    I(i);
+    save("dhPos" + t, { today: date, j: i });
+    enter();
+  }
+  if (active)
+    return (
+      <Book
+        key={date + tab}
+        tab={tab}
+        initial={
+          initial ??
+          (get("dhPos" + tab, {}).today === date
+            ? get("dhPos" + tab, {}).j
+            : null)
+        }
+        leave={leave}
+        copy={copy}
+        pause={pause}
+      />
+    );
+  const fav = get("savedDhikr", []),
+    results = periods
+      .flatMap((period, t) =>
+        list(t).map(([title, , x], j) => ({ period, t, title, x, j })),
+      )
+      .filter(
+        ({ t, title, x, j }) =>
+          (!liked || fav.includes(t + "-" + j)) &&
+          (!query ||
+            clean(title + " " + x).includes(clean(query)) ||
+            clean(query) == String(j + 1)),
+      );
   return (
-    <>
-      <div className="periods">
-        {["الصباح", "المساء", "النوم"].map((s, i) => (
-          <button key={s} aria-pressed={tab === i} onClick={() => set(i)}>
-            {s}
-          </button>
-        ))}
+    <section className="dhHome">
+      <div className="azsearch">
+        <input
+          type="search"
+          aria-label="بحث في الأذكار"
+          placeholder="ابحث في الأذكار"
+          value={query}
+          onChange={(e) => Q(e.target.value)}
+        />
+        <button aria-pressed={liked} onClick={() => L(!liked)}>
+          المفضلة
+        </button>
       </div>
-      <Book key={date + tab} copy={copy} pause={pause} tab={tab} />
-    </>
+      {query || liked ? (
+        <div className="entries">
+          {results.map(({ period, t, title, j }) => (
+            <button key={t + "-" + j} onClick={() => open(t, j)}>
+              {title}
+              <small>{period}</small>
+            </button>
+          ))}
+          {!results.length && <p>لا توجد أذكار هنا حتى الآن.</p>}
+        </div>
+      ) : (
+        periods.map((name, t) => {
+          const rows = list(t),
+            counts = get("azkar" + t, {}),
+            c = counts.date === date ? counts : {},
+            done = rows.filter(([, n], i) => c[i] === n).length,
+            pos = get("dhPos" + t, {}),
+            j =
+              pos.today === date && rows[pos.j] && c[pos.j] !== rows[pos.j][1]
+                ? pos.j
+                : Math.max(
+                    0,
+                    rows.findIndex(([, n], i) => c[i] !== n),
+                  );
+          return (
+            <button
+              key={name}
+              className="periodCard"
+              onClick={() => open(t, j)}
+            >
+              <span className="orb">{["☀", "☾", "✧"][t]}</span>
+              <span>
+                <b>أذكار {name}</b>
+                <small>
+                  {done === rows.length
+                    ? "اكتملت اليوم"
+                    : done
+                      ? "أتممت " + num(done) + " من " + num(rows.length)
+                      : num(rows.length) + (t === 2 ? " أذكار" : " ذكرًا")}
+                </small>
+              </span>
+              ←
+            </button>
+          );
+        })
+      )}
+      <small className="tip">يُحفظ تقدّم اليوم على جهازك · حصن المسلم</small>
+    </section>
   );
 }

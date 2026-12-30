@@ -1,5 +1,5 @@
 import { S, E, R, useSaved, names, get, save } from "./shared";
-import { clean, swipe } from "./reading";
+import { clean, swipe, useReading } from "./reading";
 import verses from "./verses.json";
 import simple from "./simple.json";
 const num = (n) => n.toLocaleString("ar-EG"),
@@ -40,7 +40,7 @@ export default function Quran({ pause, copy }) {
       return pages[a]?.length ? a : get("mushaf", 1);
     }),
     [marks, M] = useSaved("marks", []),
-    [mode, F] = S(-1),
+    [mode, F] = S(0),
     [term, T] = S(""),
     [limit, L] = S(15),
     [sel, A] = S(null),
@@ -48,7 +48,12 @@ export default function Quran({ pause, copy }) {
     [err, X] = S(false),
     [reader, D] = useSaved("reciter", "Alafasy_64kbps"),
     [repeat, H] = S(false);
-  const audio = R(),
+  const [reading, enter, leave] = useReading("quran"),
+    [tools, show] = S(false);
+  const plan = get("readingPlan", null),
+    spot = get("readSpot", null);
+  const initialRead = R(location.hash === "#quran/read" && !get("openAt", 0)),
+    audio = R(),
     dir = R(1),
     rows = pages[p],
     first = rows[0],
@@ -57,11 +62,51 @@ export default function Quran({ pause, copy }) {
       .replace(/^سوره /, "")
       .replace(/^صفحه /, "");
   const matches = q ? lookup(q) : [];
+
   E(() => {
+    if (!reading) {
+      X(false);
+      H(false);
+      show(false);
+      B(false);
+      A(null);
+      return;
+    }
+    pause();
+    if (initialRead.current && spot?.page === p)
+      window.scrollTo(0, spot.offset);
+    initialRead.current = false;
     save("openAt", 0);
     save("mushaf", p);
-  }, [p]);
+    let timer;
+    function remember() {
+      const el = Array.from(
+        document.querySelectorAll(".ayat [role=button]"),
+      ).find((el) => el.getBoundingClientRect().bottom > 60);
+      if (el) save("readSpot", { page: p, id: el.id, offset: window.scrollY });
+    }
+    function update() {
+      clearTimeout(timer);
+      timer = setTimeout(remember, 120);
+    }
+    window.addEventListener("scroll", update);
+    update();
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", update);
+    };
+  }, [reading, p]);
+  const resume = () => {
+    enter();
+    if (spot?.page === p)
+      requestAnimationFrame(() => window.scrollTo(0, spot.offset));
+  };
+  const last =
+    spot?.page === p
+      ? rows.find((v) => "v" + v[0] + "-" + v[1] === spot.id) || first
+      : first;
   function stop() {
+    if (!audio.current) return;
     audio.current.pause();
     audio.current.removeAttribute("src");
     audio.current.load();
@@ -74,7 +119,9 @@ export default function Quran({ pause, copy }) {
     dir.current = n >= p ? 1 : -1;
     P(n);
     A(v);
-    F(-1);
+    enter();
+    show(false);
+    H(false);
     T("");
     window.scrollTo(0, 0);
     if (v)
@@ -113,57 +160,58 @@ export default function Quran({ pause, copy }) {
   }, [sel, playing]);
   E(() => {
     function key(e) {
-      if (mode >= 0 || /INPUT|SELECT/.test(e.target.tagName)) return;
+      if (!reading || /INPUT|SELECT/.test(e.target.tagName)) return;
       if (e.key === "ArrowLeft") go(p + 1);
       if (e.key === "ArrowRight") go(p - 1);
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [p, mode]);
+  }, [p, reading]);
   const pager = (
     <div className="line pager">
       <button disabled={p === 1} onClick={() => go(p - 1)}>
         → السابقة
       </button>
-      <button
-        onClick={() => {
-          F(mode < 0 ? 0 : -1);
-          T("");
-          window.scrollTo(0, 0);
-        }}
-      >
-        صفحة {num(p)} / ٦٠٤
-      </button>
+      <span>{num(p)} / ٦٠٤</span>{" "}
       <button disabled={p === 604} onClick={() => go(p + 1)}>
         التالية ←
       </button>
     </div>
   );
-  return (
-    <section className="mushaf">
-      <div className="line qhead">
-        <button
-          className="solid"
-          onClick={() => {
-            F(mode < 0 ? 0 : -1);
-            T("");
-          }}
-        >
-          {mode < 0 ? "الفهرس والبحث" : "العودة للمصحف"}
-        </button>
-        <button
-          aria-pressed={marks.includes(p)}
-          onClick={() =>
-            M(marks.includes(p) ? marks.filter((m) => m !== p) : [p, ...marks])
-          }
-        >
-          {marks.includes(p) ? "✓ محفوظة" : "حفظ الصفحة"}
-        </button>
-      </div>
-      {mode >= 0 && (
+
+  if (!reading)
+    return (
+      <section className="mushaf shelf">
+        <div className="bookmarks">
+          <button className="resume" onClick={resume}>
+            <small>{spot ? "متابعة القراءة" : "ابدأ القراءة"}</small>
+            <b>سورة {names[last[0] - 1]}</b>
+            <span>
+              ص {num(p)} · الآية {num(last[1])} ←
+            </span>
+          </button>
+          <button onClick={() => (location.hash = "daily")}>
+            <small>ختمتي</small>
+            <b>
+              {!plan
+                ? "ابدأ ختمة"
+                : plan.day === plan.days
+                  ? "أتممت الختمة"
+                  : "الورد " + num(plan.day + 1)}
+            </b>
+            <span>
+              {plan
+                ? num(plan.day) + " من " + num(plan.days) + " يومًا"
+                : "اختر المدة"}{" "}
+              ←
+            </span>
+          </button>
+        </div>
+        <small className="tip">
+          المس الصفحة لإظهار الأدوات، واسحب يمينًا للتالية.
+        </small>
         <article className="finder">
           <input
-            autoFocus
             type="search"
             value={term}
             onChange={(e) => {
@@ -236,7 +284,13 @@ export default function Quran({ pause, copy }) {
             </>
           )}
         </article>
-      )}
+        <small className="tip">
+          النص من Al Quran Cloud · التلاوات من EveryAyah
+        </small>
+      </section>
+    );
+  return (
+    <section className="mushaf immersive scripture">
       <audio
         id="quranAudio"
         ref={audio}
@@ -254,56 +308,91 @@ export default function Quran({ pause, copy }) {
           }
         }}
       />
-      <div className="listen">
-        <button
-          className="solid"
-          onClick={() =>
-            playing
-              ? audio.current.pause()
-              : sel && audio.current.getAttribute("src") && !err
-                ? audio.current.play().catch(() => X(true))
-                : play(sel || first)
-          }
-        >
-          {playing ? "إيقاف مؤقت" : sel ? "استمع من الآية" : "استمع للصفحة"}
-        </button>
-        <select
-          aria-label="القارئ"
-          value={reader}
-          onChange={(e) => {
-            stop();
-            D(e.target.value);
-          }}
-        >
-          <option value="Alafasy_64kbps">العفاسي</option>
-          <option value="Husary_64kbps">الحصري</option>
-          <option value="Minshawy_Murattal_128kbps">المنشاوي</option>
-        </select>
-        {sel && (
-          <div className="verseTools">
-            <b>{ref(sel)}</b>
-            <button aria-pressed={repeat} onClick={() => H(!repeat)}>
-              تكرار
-            </button>
-            <button onClick={() => copy(sel[5])}>نسخ</button>
+      {(tools || err) && (
+        <div className="overlay">
+          <div className="line qhead">
+            <button onClick={leave}>→ الفهرس</button>
             <button
               onClick={() => {
-                stop();
-                A(null);
+                show(false);
+                X(false);
               }}
             >
-              إلغاء
+              إخفاء
+            </button>
+            <button
+              aria-pressed={marks.includes(p)}
+              onClick={() =>
+                M(
+                  marks.includes(p)
+                    ? marks.filter((m) => m !== p)
+                    : [p, ...marks],
+                )
+              }
+            >
+              {marks.includes(p) ? "✓ محفوظة" : "حفظ الصفحة"}
             </button>
           </div>
-        )}
-        {err && (
-          <small role="alert">
-            تعذّر تشغيل الصوت. تحقّق من الإنترنت أو غيّر القارئ.
-          </small>
-        )}
-      </div>
-      {pager}
+          <div className="listen">
+            <button
+              className="solid"
+              onClick={() =>
+                playing
+                  ? audio.current.pause()
+                  : sel && audio.current.getAttribute("src") && !err
+                    ? audio.current.play().catch(() => X(true))
+                    : play(sel || first)
+              }
+            >
+              {playing ? "إيقاف مؤقت" : sel ? "استمع من الآية" : "استمع للصفحة"}
+            </button>
+            <select
+              aria-label="القارئ"
+              value={reader}
+              onChange={(e) => {
+                stop();
+                D(e.target.value);
+              }}
+            >
+              <option value="Alafasy_64kbps">العفاسي</option>
+              <option value="Husary_64kbps">الحصري</option>
+              <option value="Minshawy_Murattal_128kbps">المنشاوي</option>
+            </select>
+            {sel && (
+              <div className="verseTools">
+                <b>{ref(sel)}</b>
+                <button aria-pressed={repeat} onClick={() => H(!repeat)}>
+                  تكرار
+                </button>
+                <button onClick={() => copy(sel[5])}>نسخ</button>
+                <button
+                  onClick={() => {
+                    stop();
+                    A(null);
+                  }}
+                >
+                  إلغاء
+                </button>
+              </div>
+            )}
+            {err && (
+              <small role="alert">
+                تعذّر تشغيل الصوت. تحقّق من الإنترنت أو غيّر القارئ.
+              </small>
+            )}
+          </div>
+          {pager}
+        </div>
+      )}
       <div
+        onClick={() => {
+          show(!tools);
+          if (!tools && !playing) {
+            stop();
+            A(null);
+          }
+          X(false);
+        }}
         key={p}
         className={"paper " + (dir.current > 0 ? "forward" : "backward")}
         {...swipe((d) => go(p + d))}
@@ -334,9 +423,18 @@ export default function Quran({ pause, copy }) {
                       e.currentTarget.click();
                     }
                   }}
-                  onClick={() => {
-                    stop();
-                    A(v);
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    X(false);
+                    if (tools) {
+                      show(false);
+                      return;
+                    }
+                    show(true);
+                    if (!playing) {
+                      stop();
+                      A(v);
+                    }
                   }}
                 >
                   {bas ? parts.slice(4).join(" ") : text} <i>{num(n)}</i>
@@ -347,18 +445,6 @@ export default function Quran({ pause, copy }) {
         </div>
         <center>﴿ {num(p)} ﴾</center>
       </div>
-      {pager}
-      <small>
-        اضغط على آية لتسمع منها أو تنسخها. اسحب يمينًا للصفحة التالية.
-      </small>
-      <small>
-        النص من{" "}
-        <a href="https://alquran.cloud" target="_blank" rel="noreferrer">
-          Al Quran Cloud
-        </a>{" "}
-        · التلاوات من EveryAyah وتتطلب الإنترنت.
-      </small>
     </section>
   );
 }
-
