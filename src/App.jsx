@@ -218,6 +218,8 @@ function App() {
         tracks[0],
     ),
     [playing, B] = S(false),
+    [dua, Udua] = S(-1),
+    [autoNext, Next] = useSaved("autoNext", true),
     [pos, T] = S(0),
     [loop, L] = S(false),
     [dur, D] = S(0),
@@ -285,6 +287,12 @@ function App() {
     document.body.className = night ? "dark" : "";
     document.documentElement.style.fontSize = font + "px";
   }, [night, font]);
+  const jump = (delta) => {
+    let at = Math.max(0, Math.min(Math.max(0, dur - 0.1), pos + delta));
+    if (!voice.current.src) load(active, false, at);
+    else voice.current.currentTime = at;
+    T(at);
+  };
   const toggle = () => {
     if (!voice.current.src) load(active, true, pos);
     else if (error) load(active);
@@ -438,6 +446,40 @@ function App() {
           )}
           {page === 1 && (
             <>
+              <div className="tribute">
+                <small>
+                  {playing ? "يتلو الآن" : "من تلاوات أبي"} · {label(id)}
+                </small>
+                <h2>سورة {title}</h2>
+                <div className="indexes">
+                  <button onClick={() => jump(-10)}>−١٠ ث</button>
+                  <button className="solid" onClick={toggle}>
+                    {playing ? "إيقاف" : pos > 0 ? "متابعة" : "استمع"}
+                  </button>
+                  <button onClick={() => jump(10)}>+١٠ ث</button>
+                </div>
+                <div className="indexes">
+                  <button
+                    disabled={!rows.length}
+                    onClick={() => {
+                      queue.current = rows;
+                      load(rows[0], true, 0);
+                    }}
+                  >
+                    شغّل القائمة
+                  </button>
+                  <button
+                    aria-pressed={autoNext}
+                    onClick={() => Next(!autoNext)}
+                  >
+                    التتابع {autoNext ? "✓" : "—"}
+                  </button>
+                </div>
+                <div className="indexes">
+                  <button onClick={() => go(3)}>دعاء لأبي</button>
+                  <button onClick={() => go(5)}>التسبيح</button>
+                </div>
+              </div>
               <div className="filters">
                 <input
                   type="search"
@@ -547,15 +589,33 @@ function App() {
               />
             </Suspense>
           )}
+          {page === 3 && (
+            <select
+              className="dualist"
+              value={dua}
+              aria-label="اختر الدعاء"
+              onChange={(e) => Udua(+e.target.value)}
+            >
+              <option value={-1}>كل الأدعية</option>
+              {captions.map((x, i) => (
+                <option key={i} value={i}>
+                  {x.split(" · ")[0]}
+                </option>
+              ))}
+            </select>
+          )}
           {page === 3 &&
-            prayers.map((x, i) => (
-              <article key={i}>
-                <small>{captions[i]}</small>
-                <p>{x}</p>
-                <button onClick={() => share(x)}>مشاركة الدعاء</button>{" "}
-                <button onClick={() => copy(x)}>نسخ الدعاء</button>
-              </article>
-            ))}
+            prayers.map(
+              (x, i) =>
+                (dua === -1 || dua === i) && (
+                  <article key={i}>
+                    <small>{captions[i]}</small>
+                    <p>{x}</p>
+                    <button onClick={() => share(x)}>مشاركة الدعاء</button>{" "}
+                    <button onClick={() => copy(x)}>نسخ الدعاء</button>
+                  </article>
+                ),
+            )}
           {page === 7 && (
             <>
               {[
@@ -646,7 +706,7 @@ function App() {
           onError={() => X(true)}
           onEnded={() => {
             save("at" + id, 0);
-            skip(1, true);
+            if (autoNext) skip(1, true);
           }}
         />
         <div className="wrap controls">

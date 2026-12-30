@@ -1,3 +1,4 @@
+import { clean, swipe } from "./reading";
 import { S, useSaved } from "./shared";
 import { useEffect } from "react";
 const num = (x) => x.toLocaleString("ar-EG");
@@ -170,7 +171,7 @@ function list(i) {
     ["الصلاة على النبي", 10, "اللهم صلِّ وسلِّم على نبينا محمد."],
   ];
 }
-function Book({ tab, copy }) {
+function Book({ tab, copy, pause }) {
   const rows = list(tab),
     [counts, set] = useSaved("azkar" + tab, {}),
     today = new Date().toDateString(),
@@ -181,11 +182,41 @@ function Book({ tab, copy }) {
       rows.findIndex(([, n], k) => c[k] !== n),
     ),
   );
+  const [query, Q] = S(""),
+    [favs, V] = useSaved("savedDhikr", []),
+    [only, O] = S(false),
+    [err, X] = S(false);
+  const key = tab + "-" + j,
+    clip =
+      tab === 2
+        ? [105, 104, 106, 106, 106][j]
+        : j === 0
+          ? 75
+          : j < 4
+            ? 76
+            : j < 20
+              ? j + 73
+              : tab === 1
+                ? [97, 98][j - 20]
+                : [93, 94, 95, 96, 98][j - 20];
+  const filtered = rows
+    .map(([s, , v], i) => ({ s, v, i }))
+    .filter(
+      ({ i, s, v }) =>
+        (!only || favs.includes(tab + "-" + i)) &&
+        (!query ||
+          clean(s + " " + v).includes(clean(query)) ||
+          clean(query) == String(i + 1)),
+    );
   const [title, n, x] = rows[j],
     v = c[j] || 0,
     done = rows.filter(([, m], k) => c[k] === m).length;
   function move(k) {
+    if (k < 0 || k >= rows.length) return;
     J(k);
+    X(false);
+    Q("");
+    O(false);
     window.scrollTo(0, 0);
   }
   return (
@@ -199,6 +230,28 @@ function Book({ tab, copy }) {
       <div className="meter">
         <div style={{ width: (100 * done) / rows.length + "%" }} />
       </div>
+      <div className="azsearch">
+        <input
+          type="search"
+          placeholder="ابحث بنص الذكر أو رقمه"
+          aria-label="بحث في الأذكار"
+          value={query}
+          onChange={(e) => Q(e.target.value)}
+        />
+        <button aria-pressed={only} onClick={() => O(!only)}>
+          المفضلة
+        </button>
+      </div>
+      {(query || only) && (
+        <div className="entries">
+          {filtered.map(({ s, i }) => (
+            <button key={i} onClick={() => move(i)}>
+              {num(i + 1)} · {s}
+            </button>
+          ))}
+          {!filtered.length && <small>لا توجد نتائج في هذا القسم.</small>}
+        </div>
+      )}
       <select
         aria-label="فهرس الأذكار"
         value={j}
@@ -210,8 +263,44 @@ function Book({ tab, copy }) {
           </option>
         ))}
       </select>
-      <article key={j}>
+      <article key={j} {...swipe((d) => move(j + d))}>
+        <div className="line">
+          <b>
+            {num(j + 1)} / {num(rows.length)}
+          </b>
+          <button
+            aria-pressed={favs.includes(key)}
+            onClick={() =>
+              V(
+                favs.includes(key)
+                  ? favs.filter((v) => v !== key)
+                  : [...favs, key],
+              )
+            }
+          >
+            {favs.includes(key) ? "♥ محفوظ" : "♡ حفظ"}
+          </button>
+        </div>
         <p>{x}</p>
+        <small>
+          استمع من حصن المسلم{" "}
+          {clip === 76
+            ? "· الإخلاص والمعوّذتان معًا"
+            : clip === 106
+              ? "· التسبيح والتحميد والتكبير معًا"
+              : tab === 1
+                ? "· قد يتضمن صيغة الصباح"
+                : ""}
+        </small>
+        <audio
+          controls
+          id="quranAudio"
+          preload="none"
+          onPlay={pause}
+          onError={() => X(true)}
+          src={"https://www.hisnmuslim.com/audio/ar/" + clip + ".mp3"}
+        />
+        {err && <small role="alert">تعذّر تحميل تسجيل الذكر.</small>}
         <button
           className="count"
           disabled={v === n}
@@ -260,7 +349,7 @@ function Book({ tab, copy }) {
     </section>
   );
 }
-export default function Dhikr({ copy }) {
+export default function Dhikr({ copy, pause }) {
   const [tab, set] = useSaved("period", new Date().getHours() >= 15 ? 1 : 0);
   const [date, D] = S(new Date().toDateString());
   useEffect(() => {
@@ -276,7 +365,7 @@ export default function Dhikr({ copy }) {
           </button>
         ))}
       </div>
-      <Book key={date + tab} copy={copy} tab={tab} />
+      <Book key={date + tab} copy={copy} pause={pause} tab={tab} />
     </>
   );
 }

@@ -1,75 +1,18 @@
 import Plan from "./Plan";
-import { normalize, S, useSaved, names, phrases } from "./shared";
+import { S, useSaved, phrases } from "./shared";
 const num = (x) => x.toLocaleString("ar-EG");
-function Quran({ pause }) {
-  const [term, search] = S(""),
-    [n, set] = useSaved("surah", 1),
-    [err, X] = S(false);
-  return (
-    <article>
-      <h2>سورة {names[n - 1]}</h2>
-      <p>تلاوة مشاري راشد العفاسي</p>
-      <audio
-        id="quranAudio"
-        controls
-        preload="none"
-        onPlay={pause}
-        onError={() => X(true)}
-        src={
-          "https://server8.mp3quran.net/afs/" +
-          String(n).padStart(3, "0") +
-          ".mp3"
-        }
-      />
-      {err && <div>تعذّر الاتصال. يمكنك الاستماع من رابط المصحف.</div>}
-      <a
-        className="solid"
-        href={"https://quran.com/ar/" + n}
-        target="_blank"
-        rel="noopener"
-      >
-        قراءة سورة {names[n - 1]} ↗
-      </a>
-      <small>يحتاج المصحف إلى الإنترنت. تلاوات أبي محفوظة مع الموقع.</small>
-      <div className="catalog">
-        <input
-          type="search"
-          aria-label="بحث في المصحف"
-          placeholder="ابحث باسم السورة أو رقمها"
-          value={term}
-          onChange={(e) => search(e.target.value)}
-        />
-        <div className="choices book">
-          {names.map((name, i) =>
-            normalize(name).includes(normalize(term)) ||
-            [String(i + 1), num(i + 1)].includes(term.trim()) ? (
-              <button
-                key={name}
-                aria-pressed={n === i + 1}
-                onClick={() => {
-                  set(i + 1);
-                  X(false);
-                  window.scrollTo(0, 0);
-                }}
-              >
-                <span>{num(i + 1)}</span>
-                {name}
-              </button>
-            ) : null,
-          )}
-          <small>لا توجد سورة بهذا الاسم أو الرقم</small>
-        </div>
-      </div>
-    </article>
-  );
-}
+import { lazy } from "react";
+const Quran = lazy(() => import("./Quran"));
 import Dhikr from "./Reader";
 function Counter() {
   const [n, set] = useSaved("phrase", 0),
     [c, C] = useSaved("counts", {});
   let x = c[n] || 0;
+  const [goal, G] = useSaved("goal", 33);
   return (
     <article className="center">
+      <h2>تسبيح ودعاء لأبي</h2>
+      <p>اللهم اغفر لأبي وارحمه، وارفع درجته في المهديين.</p>
       <div className="choices phrases">
         {phrases.map((s, i) => (
           <button key={s} aria-pressed={i === n} onClick={() => set(i)}>
@@ -77,9 +20,26 @@ function Counter() {
           </button>
         ))}
       </div>
+      <div className="indexes">
+        {[33, 100, 0].map((i) => (
+          <button key={i} aria-pressed={goal === i} onClick={() => G(i)}>
+            {i ? num(i) : "بلا حد"}
+          </button>
+        ))}
+      </div>
+      {goal > 0 && (
+        <>
+          <progress max={goal} value={x && x % goal === 0 ? goal : x % goal} />
+          <small>
+            {x && x % goal === 0
+              ? "أتممت الجولة"
+              : "المتبقي " + num(goal - (x % goal))}
+          </small>
+        </>
+      )}
       <button className="tap" onClick={() => C({ ...c, [n]: x + 1 })}>
         {num(x)}
-        <small>اضغط للعدّ</small>
+        <small>{phrases[n]}</small>
       </button>
       <button onClick={() => C({ ...c, [n]: Math.max(0, x - 1) })}>
         تراجع

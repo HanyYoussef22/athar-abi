@@ -1236,3 +1236,220 @@ nav button:not([aria-current]) svg {
     grid-column: span 2;
   }
 }
+.mushaf {
+  max-width: 820px;
+  margin: auto;
+  min-width: 0;
+}
+.mushaf small,
+.reader small {
+  display: block;
+}
+.mushaf a {
+  color: var(--text);
+}
+.mushaf button,
+.reader button,
+.indexes button {
+  min-width: 0;
+  font-size: 0.84rem;
+  padding: 9px;
+}
+.listen,
+.indexes,
+.azsearch,
+.verseTools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0;
+}
+.listen {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 4;
+  padding: 7px 0;
+  flex-wrap: wrap;
+}
+.listen select,
+.listen > .solid,
+.indexes button,
+.azsearch input {
+  flex: 1;
+  min-width: 0;
+}
+.listen select,
+.azsearch input,
+.finder input,
+.dualist {
+  border: 1px solid var(--line);
+  padding: 10px;
+  background: var(--card);
+  border-radius: 12px;
+  color: var(--text);
+  font: inherit;
+  max-width: 100%;
+}
+.verseTools,
+.listen small,
+.finder input,
+.dualist {
+  width: 100%;
+}
+.verseTools {
+  margin: 0;
+  justify-content: space-between;
+  font-size: 0.8rem;
+}
+.finder {
+  padding: 12px;
+}
+.finder > button,
+.entries button {
+  width: 100%;
+  text-align: right;
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 0;
+}
+.finder > button {
+  display: block;
+}
+.finder > button span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(142px, 100%), 1fr));
+  gap: 3px;
+  max-height: 45vh;
+  overflow: auto;
+}
+.paper {
+  margin: 12px 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  outline: 1px solid var(--line);
+  outline-offset: -7px;
+  border-radius: 18px;
+  padding: clamp(17px, 4vw, 34px);
+  box-shadow:
+    inset 8px 0 17px #8468290c,
+    0 8px 25px #16392908;
+  touch-action: pan-y;
+}
+.paper .line {
+  font-size: 0.85rem;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.ayat {
+  font:
+    1.57rem/2.15 Amiri,
+    serif;
+  text-align: justify;
+  margin: 15px auto;
+  overflow-wrap: anywhere;
+}
+.ayat strong,
+.ayat em {
+  display: block;
+  text-align: center;
+  font-style: normal;
+}
+.ayat strong {
+  border-block: 1px solid var(--line);
+  background: var(--soft);
+  border-radius: 60px;
+  margin: 12px 0;
+  font-size: 1.14rem;
+}
+.ayat [role="button"] {
+  cursor: pointer;
+  scroll-margin: 135px 0 180px;
+}
+.ayat [aria-pressed="true"] {
+  background: var(--soft);
+  box-shadow: 0 2px var(--accent);
+  border-radius: 5px;
+}
+.ayat i {
+  font:
+    normal 0.68em Amiri,
+    serif;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  padding: 0 0.3em;
+  white-space: nowrap;
+  color: var(--accent);
+}
+.paper center {
+  color: var(--accent);
+}
+.tribute {
+  background: var(--soft);
+  padding: 14px 18px;
+  border-radius: 20px;
+  margin-bottom: 16px;
+}
+.tribute h2 {
+  font:
+    700 1.55rem Amiri,
+    serif;
+  margin: 0;
+}
+.tribute .indexes:last-child {
+  margin-bottom: 0;
+}
+.reader audio {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+}
+.reader article {
+  touch-action: pan-y;
+}
+@media (max-width: 520px) {
+  .indexes button,
+  .pager button,
+  .verseTools button {
+    font-size: 14px;
+    padding: 8px 4px;
+  }
+  .indexes {
+    gap: 3px;
+  }
+  .ayat {
+    font-size: 1.36rem;
+  }
+  .mushaf .line {
+    gap: 3px;
+  }
+  .finder {
+    padding: 9px;
+  }
+  .listen select {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes leaf {
+    from {
+      opacity: 0.32;
+      transform: perspective(950px) rotateY(var(--angle));
+    }
+  }
+  .paper {
+    --angle: -10deg;
+    transform-origin: right center;
+    animation: leaf 0.3s ease-out;
+  }
+  .paper.backward {
+    --angle: 10deg;
+    transform-origin: left center;
+  }
+}

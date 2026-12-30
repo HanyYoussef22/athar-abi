@@ -1,4 +1,4 @@
-import { S, useSaved } from "./shared";
+import { S, useSaved, save } from "./shared";
 const num = (n) => n.toLocaleString("ar-EG");
 export default function Plan({ open }) {
   const [plan, set] = useSaved("readingPlan", null),
@@ -59,11 +59,10 @@ export default function Plan({ open }) {
               <div className="group">
                 <a
                   className="solid"
-                  href={"https://quran.com/ar/page/" + start}
-                  target="_blank"
-                  rel="noopener"
+                  href="#quran"
+                  onClick={() => save("openAt", start)}
                 >
-                  اقرأ الورد ↗
+                  اقرأ الورد
                 </a>
                 <button onClick={() => set({ ...plan, day: day + 1 })}>
                   أتممت الورد
