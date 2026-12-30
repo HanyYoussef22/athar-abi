@@ -6,6 +6,50 @@ const b = "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم
 const t =
   "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد، وهو على كل شيء قدير.";
 function list(i) {
+  if (i === 3)
+    return [
+      [
+        "الاستغفار",
+        1,
+        "أستغفر الله، أستغفر الله، أستغفر الله. اللهم أنت السلام ومنك السلام، تباركت يا ذا الجلال والإكرام.",
+        66,
+      ],
+      [
+        "التهليل",
+        1,
+        t +
+          " اللهم لا مانع لما أعطيت، ولا معطي لما منعت، ولا ينفع ذا الجد منك الجد.",
+        67,
+      ],
+      ["التسبيح", 33, "سبحان الله، والحمد لله، والله أكبر.", 69],
+      ["تمام المئة", 1, t, 69],
+      ["آية الكرسي", 1, list(0)[0][2], 71],
+    ];
+  if (i === 4)
+    return [
+      [
+        "عند الاستيقاظ",
+        1,
+        "الحمد لله الذي أحيانا بعد ما أماتنا وإليه النشور.",
+        1,
+      ],
+      [
+        "العافية",
+        1,
+        "الحمد لله الذي عافاني في جسدي وردّ عليّ روحي وأذن لي بذكره.",
+        3,
+      ],
+    ];
+  if (i === 5)
+    return [
+      [
+        "دعاء السفر",
+        1,
+        "الله أكبر، الله أكبر، الله أكبر. سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُونَ. اللهم إنا نسألك في سفرنا هذا البر والتقوى ومن العمل ما ترضى، اللهم هوّن علينا سفرنا هذا واطوِ عنا بُعده، اللهم أنت الصاحب في السفر والخليفة في الأهل، اللهم إني أعوذ بك من وعثاء السفر وكآبة المنظر وسوء المنقلب في المال والأهل.",
+        207,
+      ],
+    ];
+
   if (i === 2)
     return [
       ["دعاء النوم", 1, "باسمك اللهم أموت وأحيا."],
@@ -189,22 +233,36 @@ function Book({ tab, copy, pause, initial, leave }) {
     [err, X] = S(false);
   const key = tab + "-" + j,
     clip =
-      tab === 2
-        ? [105, 104, 106, 106, 106][j]
-        : j === 0
-          ? 75
-          : j < 4
-            ? 76
-            : j < 20
-              ? j + 73
-              : tab === 1
-                ? [97, 98][j - 20]
-                : [93, 94, 95, 96, 98][j - 20];
+      tab >= 3
+        ? rows[j][3]
+        : tab === 2
+          ? [105, 104, 106, 106, 106][j]
+          : j === 0
+            ? 75
+            : j < 4
+              ? 76
+              : j < 20
+                ? j + 73
+                : tab === 1
+                  ? [97, 98][j - 20]
+                  : [93, 94, 95, 96, 98][j - 20];
+  const [auto, Auto] = useSaved("autoDhikr", true),
+    [buzz, Buzz] = useSaved("buzz", true),
+    [advance, Advance] = S(false);
+  useEffect(() => {
+    if (!advance) return;
+    const id = setTimeout(() => {
+      Advance(false);
+      if (j + 1 < rows.length) move(j + 1);
+    }, 650);
+    return () => clearTimeout(id);
+  }, [advance, j]);
   const [title, n, x] = rows[j],
     v = c[j] || 0,
     done = rows.filter(([, m], k) => c[k] === m).length;
   function move(k) {
     if (k < 0 || k >= rows.length) return;
+    Advance(false);
     J(k);
     X(false);
     Z(false);
@@ -231,6 +289,16 @@ function Book({ tab, copy, pause, initial, leave }) {
       </div>
       {more && (
         <div className="extraDhikr">
+          <div className="indexes">
+            <button aria-pressed={auto} onClick={() => Auto(!auto)}>
+              انتقال تلقائي {auto ? "✓" : "—"}
+            </button>
+            {"vibrate" in navigator && (
+              <button aria-pressed={buzz} onClick={() => Buzz(!buzz)}>
+                اهتزاز {buzz ? "✓" : "—"}
+              </button>
+            )}
+          </div>
           <div className="line">
             <button onClick={() => copy(x)}>نسخ الذكر</button>
             <button
@@ -248,13 +316,15 @@ function Book({ tab, copy, pause, initial, leave }) {
           </div>
           <small>
             استمع من حصن المسلم{" "}
-            {clip === 76
-              ? "· الإخلاص والمعوّذتان معًا"
-              : clip === 106
-                ? "· التسبيح والتحميد والتكبير معًا"
-                : tab === 1
-                  ? "· قد يتضمن صيغة الصباح"
-                  : ""}
+            {clip === 69
+              ? "· صيغة التسبيح كاملة"
+              : clip === 76
+                ? "· الإخلاص والمعوّذتان معًا"
+                : clip === 106
+                  ? "· التسبيح والتحميد والتكبير معًا"
+                  : tab === 1
+                    ? "· قد يتضمن صيغة الصباح"
+                    : ""}
           </small>
           <audio
             controls
@@ -273,7 +343,13 @@ function Book({ tab, copy, pause, initial, leave }) {
         <button
           className="count"
           disabled={v === n}
-          onClick={() => set({ ...c, date: today, [j]: v + 1 })}
+          onClick={() => {
+            set({ ...c, date: today, [j]: v + 1 });
+            if (v + 1 === n) {
+              if (buzz) navigator.vibrate?.(25);
+              if (auto) Advance(true);
+            }
+          }}
         >
           <span key={v}>
             {v === n ? "✓ اكتمل" : "قرأت"}　{num(v)} من {num(n)}
@@ -283,7 +359,13 @@ function Book({ tab, copy, pause, initial, leave }) {
           <button disabled={!j} onClick={() => move(j - 1)}>
             السابق
           </button>
-          <button disabled={!v} onClick={() => set({ ...c, [j]: v - 1 })}>
+          <button
+            disabled={!v}
+            onClick={() => {
+              Advance(false);
+              set({ ...c, [j]: v - 1 });
+            }}
+          >
             تراجع
           </button>
           <button
@@ -306,7 +388,14 @@ function Book({ tab, copy, pause, initial, leave }) {
     </section>
   );
 }
-const periods = ["الصباح", "المساء", "النوم"];
+const periods = [
+  "الصباح",
+  "المساء",
+  "النوم",
+  "بعد الصلاة",
+  "الاستيقاظ",
+  "السفر",
+];
 export default function Dhikr({ copy, pause }) {
   const [active, enter, leave] = useReading("azkar"),
     [tab, set] = useSaved("period", 0),
@@ -397,7 +486,7 @@ export default function Dhikr({ copy, pause }) {
               className="periodCard"
               onClick={() => open(t, j)}
             >
-              <span className="orb">{["☀", "☾", "✧"][t]}</span>
+              <span className="orb">{["☀", "☾", "✧", "۞", "☼", "↗"][t]}</span>
               <span>
                 <b>أذكار {name}</b>
                 <small>
@@ -405,7 +494,11 @@ export default function Dhikr({ copy, pause }) {
                     ? "اكتملت اليوم"
                     : done
                       ? "أتممت " + num(done) + " من " + num(rows.length)
-                      : num(rows.length) + (t === 2 ? " أذكار" : " ذكرًا")}
+                      : t === 5
+                        ? "دعاء السفر"
+                        : t === 4
+                          ? "ذكران"
+                          : num(rows.length) + (t >= 2 ? " أذكار" : " ذكرًا")}
                 </small>
               </span>
               ←

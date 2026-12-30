@@ -1,5 +1,5 @@
 import Plan from "./Plan";
-import { S, useSaved, phrases } from "./shared";
+import { S, useSaved, phrases, get } from "./shared";
 const num = (x) => x.toLocaleString("ar-EG");
 import { lazy } from "react";
 const Quran = lazy(() => import("./Quran"));
@@ -37,7 +37,28 @@ function Counter() {
           </small>
         </>
       )}
-      <button className="tap" onClick={() => C({ ...c, [n]: x + 1 })}>
+      <button
+        className="tap"
+        onClick={() => {
+          C({ ...c, [n]: x + 1 });
+          if (goal && (x + 1) % goal === 0 && get("buzz", true))
+            navigator.vibrate?.(25);
+        }}
+      >
+        <svg className="circleMeter" viewBox="0 0 100 100" aria-hidden="true">
+          <circle
+            cx="50"
+            cy="50"
+            r="47"
+            pathLength="100"
+            strokeDasharray="100"
+            strokeDashoffset={
+              goal
+                ? 100 - (x && x % goal === 0 ? 100 : (100 * (x % goal)) / goal)
+                : 0
+            }
+          />
+        </svg>
         {num(x)}
         <small>{phrases[n]}</small>
       </button>

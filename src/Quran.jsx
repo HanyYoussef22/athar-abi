@@ -61,6 +61,15 @@ export default function Quran({ pause, copy }) {
       .replace(/^الصفحه |^الايه |^ايه /, "")
       .replace(/^سوره /, "")
       .replace(/^صفحه /, "");
+  const [theme, Theme] = useSaved("paperTheme", "normal"),
+    [labels, Labels] = useSaved("bookmarkLabels", {}),
+    [scan, Scan] = useSaved("facsimile", false),
+    [loaded, Loaded] = S(0),
+    [failed, Failed] = S(0),
+    [continuous, Continuous] = useSaved("continuous", true);
+  const stats = get("visitedPages", {}),
+    day = new Date().toDateString(),
+    picture = scan && !sel && !playing && failed !== p;
   const matches = q ? lookup(q) : [];
 
   E(() => {
@@ -78,12 +87,15 @@ export default function Quran({ pause, copy }) {
     initialRead.current = false;
     save("openAt", 0);
     save("mushaf", p);
+    save("visitedPages", { ...get("visitedPages", {}), [p]: day });
     let timer;
     function remember() {
       const el = Array.from(
         document.querySelectorAll(".ayat [role=button]"),
       ).find((el) => el.getBoundingClientRect().bottom > 60);
-      if (el) save("readSpot", { page: p, id: el.id, offset: window.scrollY });
+      if (!el && picture) save("readSpot", { page: p, offset: 0 });
+      else if (el)
+        save("readSpot", { page: p, id: el.id, offset: window.scrollY });
     }
     function update() {
       clearTimeout(timer);
@@ -210,6 +222,22 @@ export default function Quran({ pause, copy }) {
         <small className="tip">
           المس الصفحة لإظهار الأدوات، واسحب يمينًا للتالية.
         </small>
+        <details className="stats">
+          <summary>نشاط القراءة</summary>
+          <p>
+            صفحات فتحتها اليوم:{" "}
+            {num(Object.values(stats).filter((x) => x === day).length)} · إجمالي
+            الصفحات المختلفة: {num(Object.keys(stats).length)} من ٦٠٤
+          </p>
+          {plan && (
+            <>
+              <progress max={plan.days} value={plan.day} />
+              <small>
+                أتممت {num(plan.day)} من {num(plan.days)} وردًا
+              </small>
+            </>
+          )}
+        </details>
         <article className="finder">
           <input
             type="search"
@@ -272,7 +300,7 @@ export default function Quran({ pause, copy }) {
                           ? "الجزء " + num(v[3])
                           : mode === 2
                             ? "الحزب " + num(Math.ceil(v[4] / 4))
-                            : ref(v)}
+                            : labels[v[2]] || ref(v)}
                     </b>
                     <small>ص {num(v[2])}</small>
                   </button>
@@ -290,7 +318,7 @@ export default function Quran({ pause, copy }) {
       </section>
     );
   return (
-    <section className="mushaf immersive scripture">
+    <section className={"mushaf immersive scripture " + theme}>
       <audio
         id="quranAudio"
         ref={audio}
@@ -302,7 +330,12 @@ export default function Quran({ pause, copy }) {
         onEnded={() => {
           let next = rows[rows.indexOf(sel) + 1];
           if (repeat || next) play(repeat ? sel : next);
-          else {
+          else if (continuous && p < 604) {
+            dir.current = 1;
+            P(p + 1);
+            window.scrollTo(0, 0);
+            play(pages[p + 1][0]);
+          } else {
             B(false);
             A(null);
           }
@@ -381,6 +414,56 @@ export default function Quran({ pause, copy }) {
               </small>
             )}
           </div>
+          <details className="readOptions">
+            <summary>خيارات القراءة</summary>
+            <div className="indexes">
+              <select
+                aria-label="لون الصفحة"
+                value={theme}
+                onChange={(e) => Theme(e.target.value)}
+              >
+                <option value="normal">لون الموقع</option>
+                <option value="cream">ورق كريمي</option>
+                <option value="midnight">ليلي</option>
+              </select>
+              <button
+                aria-pressed={scan}
+                onClick={() => {
+                  stop();
+                  A(null);
+                  Failed(0);
+                  Scan(!scan);
+                  show(false);
+                  window.scrollTo(0, 0);
+                }}
+              >
+                {scan ? "النص التفاعلي" : "صفحة المصحف"}
+              </button>
+            </div>
+            <div className="indexes">
+              <button
+                aria-pressed={continuous}
+                onClick={() => Continuous(!continuous)}
+              >
+                متابعة التلاوة {continuous ? "✓" : "—"}
+              </button>
+              <button
+                onClick={() => {
+                  let name = prompt("اسم العلامة", labels[p] || "");
+                  if (name !== null) {
+                    Labels({ ...labels, [p]: name.trim().slice(0, 55) });
+                    if (!marks.includes(p)) M([...marks, p]);
+                  }
+                }}
+              >
+                تسمية علامة
+              </button>
+            </div>
+            <small>
+              صور Quran.com تحتاج إلى الإنترنت. اختيار آية أو تشغيل الصوت يعرض
+              النص التفاعلي.
+            </small>
+          </details>
           {pager}
         </div>
       )}
@@ -403,7 +486,23 @@ export default function Quran({ pause, copy }) {
             الجزء {num(first[3])} · الحزب {num(Math.ceil(first[4] / 4))}
           </small>
         </div>
-        <div className="ayat">
+        {picture && (
+          <img
+            className="madina"
+            draggable="false"
+            hidden={loaded !== p}
+            alt={"صفحة " + num(p)}
+            src={
+              "https://android.quran.com/data/width_1024/page" + pad(p) + ".png"
+            }
+            onLoad={() => Loaded(p)}
+            onError={() => Failed(p)}
+          />
+        )}
+        {scan && failed === p && (
+          <small>تعذّر تحميل الصورة، فُتحت الصفحة النصية.</small>
+        )}
+        <div className="ayat" hidden={picture && loaded === p}>
           {rows.map((v) => {
             const [s, n, , , , text] = v,
               bas = n === 1 && s !== 1 && s !== 9,

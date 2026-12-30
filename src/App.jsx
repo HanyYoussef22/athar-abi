@@ -1,3 +1,4 @@
+import { Memory, Install, siteURL, card } from "./Memory";
 import Plan from "./Plan";
 import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
@@ -29,7 +30,7 @@ const sections = [
   "الأذكار",
   "السبحة",
   "وردي اليومي",
-  "الصدقة الجارية",
+  "ذكرى أبي والصدقة",
 ];
 const hints = [
   "",
@@ -198,10 +199,18 @@ const routes = [
 ];
 const readPage = () =>
   Math.max(0, routes.indexOf(location.hash.slice(1).split("/")[0]));
+const linked = () => tracks.find((t) => location.hash === "#audio/" + t[0]);
 function App() {
   E(() => {
     const back = () => {
       P(readPage());
+      if (linked()) {
+        searchFor("");
+        K(false);
+        Q("");
+        Y("");
+        load(linked(), false, 0);
+      }
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", back);
@@ -215,6 +224,7 @@ function App() {
     [msg, M] = S(""),
     [active, A] = S(
       () =>
+        linked() ||
         tracks.find((t) => t[0] === get("last", "20260524_213622-1")) ||
         tracks[0],
     ),
@@ -279,7 +289,7 @@ function App() {
     if (auto) play();
   }
   E(() => {
-    let at = get("at" + id, 0);
+    let at = linked() ? 0 : get("at" + id, 0);
     T(at < r - l - 1 ? at : 0);
     D(r - l);
   }, []);
@@ -315,13 +325,15 @@ function App() {
       prompt("انسخ النص", x);
     }
   };
-  const rows = tracks.filter(
-    ([x, name]) =>
-      normalize(name).includes(normalize(search)) &&
-      (!query || query === name) &&
-      (!day || x.startsWith(day)) &&
-      (!liked || fav.includes(x)),
-  );
+  const rows = surahs
+    .flatMap((s) => tracks.filter((t) => t[1] === s))
+    .filter(
+      ([x, name]) =>
+        normalize(name).includes(normalize(search)) &&
+        (!query || query === name) &&
+        (!day || x.startsWith(day)) &&
+        (!liked || fav.includes(x)),
+    );
   const heart = (x) => (
     <button
       aria-label={fav.includes(x) ? "إزالة من المفضلة" : "إضافة للمفضلة"}
@@ -372,18 +384,21 @@ function App() {
             </div>
           )}
           {page === 8 && (
-            <div className="extras">
-              {[6, 3, 5, 7].map((i) => (
-                <button key={i} onClick={() => go(i)}>
-                  <I n={i} />
-                  <span>
-                    {sections[i]}
-                    <small>{hints[i]}</small>
-                  </span>
-                  ←
-                </button>
-              ))}
-            </div>
+            <>
+              <Install />
+              <div className="extras">
+                {[6, 3, 5, 7].map((i) => (
+                  <button key={i} onClick={() => go(i)}>
+                    <I n={i} />
+                    <span>
+                      {sections[i]}
+                      <small>{hints[i]}</small>
+                    </span>
+                    ←
+                  </button>
+                ))}
+              </div>
+            </>
           )}
           {page === 0 && (
             <>
@@ -430,14 +445,32 @@ function App() {
                   <b>✧ &nbsp;دعاء اليوم</b>
                   <button
                     onClick={() =>
-                      share(prayers[new Date().getDate() % prayers.length])
+                      share(
+                        prayers[
+                          Math.floor(
+                            (Date.now() -
+                              new Date().getTimezoneOffset() * 60000) /
+                              86400000,
+                          ) % prayers.length
+                        ],
+                      )
                     }
                   >
                     مشاركة
                   </button>
                 </div>
-                <p>{prayers[new Date().getDate() % prayers.length]}</p>
+                <p>
+                  {
+                    prayers[
+                      Math.floor(
+                        (Date.now() - new Date().getTimezoneOffset() * 60000) /
+                          86400000,
+                      ) % prayers.length
+                    ]
+                  }
+                </p>
               </aside>
+              <Install />
               <footer>
                 كان أبي يحفظ جزءًا من القرآن الكريم. اللهم ارفعه بكل آية حفظها
                 درجةً في الجنة.
@@ -552,36 +585,82 @@ function App() {
                     المفضلة.
                   </p>
                 )}
-                {rows.map((t) => (
-                  <div
-                    key={t[0]}
-                    className={"row " + (id === t[0] ? "selected" : "")}
-                  >
-                    <button
-                      className="song"
-                      onClick={() => {
-                        queue.current = rows;
-                        t === active ? toggle() : load(t);
-                      }}
+                {surahs.map((name) => {
+                  const group = rows.filter((t) => t[1] === name);
+                  if (!group.length) return null;
+                  return (
+                    <details
+                      className="album"
+                      key={name}
+                      open={
+                        name === title || !!query || !!search || !!day || liked
+                      }
                     >
-                      <I n={t === active && playing ? 9 : 8} />
-                      <span>
-                        <b>{t[1]}</b>
-                        <small>{label(t[0])}</small>
-                      </span>
-                      <time dir="ltr">{time(t[3] - t[2])}</time>
-                    </button>
-                    {heart(t[0])}
-                    <a
-                      className="saveAudio"
-                      href={src(t[0])}
-                      download={filename(t)}
-                      aria-label={"تحميل سورة " + t[1] + " " + label(t[0])}
-                    >
-                      <I n={13} />
-                    </a>
-                  </div>
-                ))}
+                      <summary>
+                        {name}{" "}
+                        <small>
+                          {num(group.length)} ·{" "}
+                          {time(group.reduce((n, t) => n + t[3] - t[2], 0))}
+                        </small>
+                      </summary>
+                      {group.map((t) => (
+                        <div
+                          key={t[0]}
+                          className={"row " + (id === t[0] ? "selected" : "")}
+                        >
+                          <button
+                            className="song"
+                            onClick={() => {
+                              queue.current = rows;
+                              t === active ? toggle() : load(t);
+                            }}
+                          >
+                            <I n={t === active && playing ? 9 : 8} />
+                            <span>
+                              <b>{date(t[0])}</b>
+                              <small>
+                                {t[0].slice(9, 11)}:{t[0].slice(11, 13)} · مقطع{" "}
+                                {num(+t[0].split("-")[1])}
+                              </small>
+                            </span>
+                            <time dir="ltr">{time(t[3] - t[2])}</time>
+                          </button>
+                          {heart(t[0])}
+                          <button
+                            className="linkTrack"
+                            aria-label="مشاركة رابط التلاوة"
+                            onClick={async () => {
+                              let url = siteURL + "#audio/" + t[0];
+                              try {
+                                if (navigator.share)
+                                  await navigator.share({
+                                    title: "تلاوات أبي · " + t[1],
+                                    url,
+                                  });
+                                else await copy(url);
+                              } catch (e) {
+                                if (e.name !== "AbortError")
+                                  prompt("رابط التلاوة", url);
+                              }
+                            }}
+                          >
+                            ↗
+                          </button>
+                          <a
+                            className="saveAudio"
+                            href={src(t[0])}
+                            download={filename(t)}
+                            aria-label={
+                              "تحميل سورة " + t[1] + " " + label(t[0])
+                            }
+                          >
+                            <I n={13} />
+                          </a>
+                        </div>
+                      ))}
+                    </details>
+                  );
+                })}
               </div>
             </>
           )}
@@ -618,11 +697,13 @@ function App() {
                     <p>{x}</p>
                     <button onClick={() => share(x)}>مشاركة الدعاء</button>{" "}
                     <button onClick={() => copy(x)}>نسخ الدعاء</button>
+                    <button onClick={() => card(x)}>بطاقة دعاء</button>
                   </article>
                 ),
             )}
           {page === 7 && (
             <>
+              <Memory go={go} />
               {[
                 ["نشر المصاحف", "وفّر نسخًا من المصحف لمسجد يحتاج إليها."],
                 [
@@ -681,7 +762,11 @@ function App() {
         ))}
       </nav>
       <div
-        className={"dock " + (page === 1 || playing || error ? "visible" : "")}
+        className={
+          "dock " +
+          (page !== 1 ? "mini " : "") +
+          (page === 1 || playing || error ? "visible" : "")
+        }
       >
         <audio
           ref={voice}
