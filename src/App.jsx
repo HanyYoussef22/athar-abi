@@ -225,7 +225,6 @@ function App() {
     [dur, D] = S(0),
     [query, Q] = S(""),
     [day, Y] = S(""),
-    [byDate, setByDate] = S(false),
     [liked, K] = S(false),
     [error, X] = S(false);
   const lastWrite = R(-1),
@@ -446,17 +445,53 @@ function App() {
           )}
           {page === 1 && (
             <>
-              <div className="tribute">
-                <small>
-                  {playing ? "يتلو الآن" : "من تلاوات أبي"} · {label(id)}
-                </small>
-                <h2>سورة {title}</h2>
-                <div className="indexes">
-                  <button onClick={() => jump(-10)}>−١٠ ث</button>
-                  <button className="solid" onClick={toggle}>
-                    {playing ? "إيقاف" : pos > 0 ? "متابعة" : "استمع"}
-                  </button>
-                  <button onClick={() => jump(10)}>+١٠ ث</button>
+              <div className="libraryBar">
+                <input
+                  type="search"
+                  placeholder="ابحث باسم السورة"
+                  aria-label="بحث باسم السورة"
+                  value={search}
+                  onChange={(e) => {
+                    Q("");
+                    searchFor(e.target.value);
+                  }}
+                />
+                <button
+                  aria-label="المفضلة"
+                  aria-pressed={liked}
+                  onClick={() => K(!liked)}
+                >
+                  <I n={3} fill={liked} />
+                </button>
+              </div>
+              <details className="audioOptions">
+                <summary>خيارات العرض والتشغيل</summary>
+                <div className="pickers">
+                  <select
+                    aria-label="السورة"
+                    value={query}
+                    onChange={(e) => {
+                      searchFor("");
+                      Q(e.target.value);
+                    }}
+                  >
+                    <option value="">كل السور</option>
+                    {surahs.map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="التاريخ"
+                    value={day}
+                    onChange={(e) => Y(e.target.value)}
+                  >
+                    <option value="">كل التواريخ</option>
+                    {dates.map((x) => (
+                      <option key={x} value={x}>
+                        {date(x)}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div className="indexes">
                   <button
@@ -476,108 +511,77 @@ function App() {
                   </button>
                 </div>
                 <div className="indexes">
+                  <button onClick={() => jump(-10)}>رجوع ١٠ ث</button>
+                  <button onClick={() => jump(10)}>تقديم ١٠ ث</button>
+                </div>
+                <div className="indexes">
                   <button onClick={() => go(3)}>دعاء لأبي</button>
                   <button onClick={() => go(5)}>التسبيح</button>
                 </div>
-              </div>
-              <div className="filters">
-                <input
-                  type="search"
-                  placeholder="ابحث باسم السورة"
-                  aria-label="بحث"
-                  value={search}
-                  onChange={(e) => {
-                    Q("");
-                    searchFor(e.target.value);
-                  }}
-                />
-                <button aria-pressed={liked} onClick={() => K(!liked)}>
-                  المفضلة
-                </button>
-                <button
-                  onClick={() => {
-                    searchFor("");
-                    Y("");
-                    Q("");
-                    K(false);
-                  }}
-                >
-                  عرض الكل
-                </button>
-              </div>
-              <div className="browse">
-                <div className="modes">
+                <small>بعض التسجيلات تبدأ أو تنتهي أثناء التلاوة.</small>
+              </details>
+              {(query || day || liked || search) && (
+                <div className="line">
+                  <small>
+                    {[
+                      query,
+                      day && date(day),
+                      liked && "المفضلة",
+                      num(rows.length) + " نتيجة",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
                   <button
-                    aria-pressed={!byDate}
-                    onClick={() => setByDate(false)}
-                  >
-                    السور{query ? " · " + query : ""}
-                  </button>
-                  <button aria-pressed={byDate} onClick={() => setByDate(true)}>
-                    التواريخ{day ? " · " + date(day) : ""}
-                  </button>
-                </div>
-                <div className="choices filtersList" key={String(byDate)}>
-                  {(byDate ? dates : surahs).map((x) => (
-                    <button
-                      key={x}
-                      aria-pressed={byDate ? day === x : query === x}
-                      onClick={() => {
-                        if (byDate) Y(day === x ? "" : x);
-                        else {
-                          searchFor("");
-                          Q(query === x ? "" : x);
-                        }
-                      }}
-                    >
-                      {byDate ? date(x) : x}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <small>
-                {num(rows.length)} من {num(tracks.length)} · بعض التسجيلات تبدأ
-                أو تنتهي أثناء التلاوة.
-              </small>
-              {rows.length === 0 && (
-                <p>
-                  لا توجد تلاوات بهذا الاختيار. اضغط على القلب لحفظ مقطع في
-                  المفضلة.
-                </p>
-              )}
-              {rows.map((t) => (
-                <div
-                  key={t[0]}
-                  className={"row " + (id === t[0] ? "selected" : "")}
-                >
-                  <button
-                    className="song"
                     onClick={() => {
-                      queue.current = rows;
-                      t === active ? toggle() : load(t);
+                      searchFor("");
+                      Y("");
+                      Q("");
+                      K(false);
                     }}
                   >
-                    <I n={t === active && playing ? 9 : 8} />
-                    <span>
-                      <b>{t[1]}</b>
-                      <small>
-                        {label(t[0])} · {t[0].slice(9, 11)}:{t[0].slice(11, 13)}
-                      </small>
-                    </span>
-                    <time dir="ltr">{time(t[3] - t[2])}</time>
+                    عرض الكل
                   </button>
-                  {heart(t[0])}
-                  <a
-                    className="saveAudio"
-                    href={src(t[0])}
-                    download={filename(t)}
-                    aria-label={"تحميل سورة " + t[1] + " " + label(t[0])}
-                  >
-                    <I n={13} />
-                    تحميل
-                  </a>
                 </div>
-              ))}
+              )}
+              <div className="trackList">
+                {rows.length === 0 && (
+                  <p>
+                    لا توجد تلاوات بهذا الاختيار. اضغط على القلب لحفظ مقطع في
+                    المفضلة.
+                  </p>
+                )}
+                {rows.map((t) => (
+                  <div
+                    key={t[0]}
+                    className={"row " + (id === t[0] ? "selected" : "")}
+                  >
+                    <button
+                      className="song"
+                      onClick={() => {
+                        queue.current = rows;
+                        t === active ? toggle() : load(t);
+                      }}
+                    >
+                      <I n={t === active && playing ? 9 : 8} />
+                      <span>
+                        <b>{t[1]}</b>
+                        <small>{label(t[0])}</small>
+                      </span>
+                      <time dir="ltr">{time(t[3] - t[2])}</time>
+                    </button>
+                    {heart(t[0])}
+                    <a
+                      className="saveAudio"
+                      href={src(t[0])}
+                      download={filename(t)}
+                      aria-label={"تحميل سورة " + t[1] + " " + label(t[0])}
+                    >
+                      <I n={13} />
+                    </a>
+                  </div>
+                ))}
+              </div>
             </>
           )}
           {[2, 4, 5, 6].includes(page) && (

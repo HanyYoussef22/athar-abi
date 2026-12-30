@@ -1453,3 +1453,112 @@ nav button:not([aria-current]) svg {
     transform-origin: left center;
   }
 }
+.libraryBar,
+.pickers {
+  display: flex;
+  gap: 8px;
+}
+.libraryBar input,
+.pickers select {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+.libraryBar button {
+  width: 48px;
+}
+.audioOptions {
+  margin: 6px 0 12px;
+}
+.audioOptions summary {
+  color: var(--dim);
+  cursor: pointer;
+  font-size: 0.86rem;
+  padding: 10px 3px;
+}
+.audioOptions[open] {
+  padding: 0 12px 14px;
+  background: var(--soft);
+  border-radius: 14px;
+}
+.trackList:not(:empty) {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.trackList p {
+  padding: 16px;
+}
+.trackList .row {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: 6px clamp(5px, 2vw, 16px);
+  gap: 0;
+}
+.trackList .row + .row {
+  border-top: 1px solid var(--line);
+}
+.trackList .row .song {
+  min-width: 0;
+  gap: 10px;
+  padding: 8px 4px;
+}
+.trackList .song span {
+  min-width: 0;
+}
+.trackList .song small {
+  display: block;
+  font-size: 0.73rem;
+  white-space: normal;
+}
+.trackList .song time {
+  color: var(--dim);
+  font-size: 0.78rem;
+}
+.trackList .song svg {
+  width: 31px;
+  height: 31px;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--text);
+}
+.trackList .selected .song svg {
+  background: #155448;
+  color: white;
+}
+.trackList .saveAudio,
+.trackList .row > button[aria-pressed] {
+  display: flex;
+  justify-content: center;
+  background: transparent;
+  color: var(--dim);
+  border: 0;
+  width: 42px;
+  min-width: 42px;
+  padding: 0;
+}
+.trackList .row > button[aria-pressed="true"] {
+  color: var(--accent);
+}
+.trackList .saveAudio svg,
+.trackList .row > button[aria-pressed] svg {
+  width: 19px;
+  height: 19px;
+}
+@media (max-width: 380px) {
+  .trackList .row .song {
+    gap: 5px;
+  }
+  .trackList .song small {
+    font-size: 12px;
+  }
+}
