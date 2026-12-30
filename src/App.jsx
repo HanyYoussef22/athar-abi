@@ -1,0 +1,643 @@
+﻿import React, { lazy, Suspense } from "react";
+import ReactDOM from "react-dom/client";
+import {
+  S,
+  E,
+  R,
+  useSaved,
+  save,
+  get,
+  tracks,
+  names,
+  prayers,
+  captions,
+} from "./shared";
+import "@fontsource/amiri/arabic-400.css";
+import "@fontsource/amiri/arabic-700.css";
+import "@fontsource/tajawal/arabic-400.css";
+import "@fontsource/tajawal/arabic-700.css";
+import "./style.css";
+const Sections = lazy(() => import("./Sections"));
+const normalize = (x) =>
+  x
+    .trim()
+    .replace(/[إأآ]/g, "ا")
+    .replace(/[ً-ْ]/g, "")
+    .replace(/^سورة\s+/, "");
+const sections = [
+  "الرئيسية",
+  "تلاوات أبي",
+  "القرآن الكريم",
+  "أدعية لأبي",
+  "الأذكار",
+  "السبحة",
+  "وردي اليومي",
+  "الصدقة الجارية",
+];
+const hints = [
+  "",
+  "فهرس التلاوات",
+  "قراءة واستماع",
+  "للرحمة ورفعة الدرجة",
+  "الصباح والمساء والنوم",
+  "ذكر واستغفار",
+  "تابع أعمالك اليوم",
+  "أفكار للخير",
+];
+const icons = [
+  "M3 10 12 3 21 10V21H15V14H9V21H3Z",
+  "M3 11V13M7 6V18M12 2V22M17 6V18M21 10V14",
+  "M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20",
+  "M12 21S2 15 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1q0 6-10 13Z",
+  "M20 15A9 9 0 0 1 9 3A9 9 0 1 0 20 15ZM18 3V9M15 6H21",
+  "M12 17a7 7 0 1 1 .01 0M12 17V22M9 22L12 19L15 22",
+  "M5 4H19V21H5ZM9 3H15V6H9ZM8 13L11 16L16 10",
+  "M12 2Q4 12 5 16A7 7 0 0 0 19 16Q20 12 12 2ZM8 15Q8 18 12 19",
+  "M7 4L20 12L7 20Z",
+  "M8 5V19M16 5V19",
+  "M4 4L16 12L4 20ZM20 4V20",
+  "M20 4L8 12L20 20ZM4 4V20",
+  "M4 6H19L16 3M20 6V10M20 18H5L8 21M4 18V14",
+  "M12 3V16L7 11M12 16L17 11M4 16V21H20V16",
+];
+function I({ n, fill = false }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d={icons[n]}
+        fill={fill ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+const num = (x) => x.toLocaleString("ar-EG"),
+  time = (x) =>
+    Math.floor(x / 60) + ":" + String(Math.floor(x % 60)).padStart(2, "0");
+const date = (id) =>
+  new Date(
+    +id.slice(0, 4),
+    +id.slice(4, 6) - 1,
+    +id.slice(6, 8),
+  ).toLocaleDateString("ar-EG", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+const label = (id) => date(id) + " · مقطع " + num(+id.split("-")[1]);
+const src = (id) => import.meta.env.BASE_URL + "audio/" + id + ".mp3?v=3";
+function Garden() {
+  return (
+    <svg
+      preserveAspectRatio="xMinYMax meet"
+      className="garden"
+      viewBox="0 0 340 275"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="stone" x1="0" x2=".8" y2="1">
+          <stop stopColor="#f3d79d" />
+          <stop offset="1" stopColor="#b38d50" />
+        </linearGradient>
+        <pattern id="tile" width="34" height="34" patternUnits="userSpaceOnUse">
+          <path
+            d="M17 0L34 17 17 34 0 17Z M5 5H29V29H5Z"
+            fill="none"
+            stroke="#e1cb99"
+            strokeWidth=".65"
+          />
+        </pattern>
+        <g id="tower">
+          <path d="M-7 0L-5-115H5L7 0M-9-114H9L6-108H-6ZM-4-115V-138L0-157 4-138V-115Z" />
+          <path
+            d="M-8-116H8M-6-100H6M0-160V-167"
+            stroke="#eed194"
+            strokeWidth="1.5"
+          />
+        </g>
+      </defs>
+      <path fill="url(#tile)" opacity=".13" d="M0 0H340V275H0Z" />
+      <path
+        d="M37 275V134C37 74 112 55 151 13C190 55 265 74 265 134V275"
+        fill="#103e38"
+        stroke="#ae975e"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M44 275V134C44 78 114 61 151 23C188 61 258 78 258 134V275"
+        fill="#1d5149"
+        stroke="#e3cb94"
+        strokeWidth=".7"
+      />
+      <circle cx="151" cy="89" r="43" fill="#f6d496" opacity=".065" />
+      <path fill="#f4db9a" d="M149 59A25 25 0 1 0 174 94A24 24 0 0 1 149 59" />
+      {[
+        [178, 70],
+        [100, 133],
+        [204, 113],
+        [125, 58],
+        [184, 126],
+        [72, 157],
+        [226, 151],
+      ].map(([x, y]) => (
+        <path
+          key={x}
+          transform={"translate(" + x + " " + y + ")"}
+          d="M0-5L1-1 4 0 1 1 0 5-1 1-4 0-1-1Z"
+          fill="#e4cb90"
+        />
+      ))}
+      <path d="M0 222Q82 171 156 219T340 195V275H0Z" fill="#31685b" />
+      <g fill="url(#stone)">
+        <use href="#tower" transform="translate(82 260) scale(.96)" />
+        <use href="#tower" transform="translate(217 260) scale(.81)" />
+        <path d="M107 206C89 171 133 165 151 139C169 165 213 171 195 206Z M102 211H200V275H102Z" />
+        <path d="M151 140V127M103 207H199" stroke="#ebce90" strokeWidth="2" />
+      </g>
+      <path
+        d="M151 139Q111 181 126 206M151 139Q191 181 176 206"
+        stroke="#815724"
+        opacity=".4"
+        fill="none"
+      />
+      {[114, 132, 151, 170, 188].map((x) => (
+        <path
+          key={x}
+          transform={"translate(" + x + " 219)"}
+          d="M-6 45V9Q-6 4 0 0Q6 4 6 9V45Z"
+          fill="#19413b"
+        />
+      ))}
+      <path
+        fill="#103d36"
+        d="M0 225Q54 216 97 238T223 235Q280 215 340 255V275H0Z"
+      />
+    </svg>
+  );
+}
+function App() {
+  const [search, searchFor] = S(""),
+    [page, P] = S(0),
+    [night, N] = useSaved("dark", false),
+    [font, F] = useSaved("font", 17),
+    [fav, V] = useSaved("fav", []),
+    [msg, M] = S(""),
+    [active, A] = S(
+      () =>
+        tracks.find((t) => t[0] === get("last", "20260524_213622-1")) ||
+        tracks[0],
+    ),
+    [playing, B] = S(false),
+    [pos, T] = S(0),
+    [loop, L] = S(false),
+    [dur, D] = S(0),
+    [query, Q] = S(""),
+    [day, Y] = S(""),
+    [liked, K] = S(false),
+    [error, X] = S(false);
+  const voice = R(),
+    timer = R(),
+    queue = R(tracks),
+    [id, title, l, r] = active;
+  const go = (i) => {
+    P(i);
+    window.scrollTo(0, 0);
+  };
+  E(() => {
+    if (page > 0)
+      document
+        .querySelector("nav [aria-current]")
+        ?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [page]);
+  const display = (x) => {
+    M(x);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => M(""), 2900);
+  };
+  const share = async (text) => {
+    try {
+      if (location.protocol === "https:") text += "\n" + location.href;
+      if (navigator.share) await navigator.share({ text });
+      else {
+        await navigator.clipboard.writeText(text);
+        display("تم نسخ الدعاء");
+      }
+    } catch (e) {
+      if (e.name !== "AbortError") prompt("انسخ الدعاء", text);
+    }
+  };
+  const play = () =>
+    voice.current.play().catch((e) => {
+      if (e.name !== "AbortError") X(true);
+    });
+  function load(t, auto = true, at = get("at" + t[0], 0)) {
+    if (at >= t[3] - t[2] - 1) at = 0;
+    const v = voice.current,
+      path = src(t[0]);
+    X(false);
+    A(t);
+    T(at);
+    D(t[3] - t[2]);
+    v.src = path;
+    v.load();
+    if (at) v.currentTime = at;
+    if (auto) play();
+  }
+  E(() => {
+    let at = get("at" + id, 0);
+    T(at < r - l - 1 ? at : 0);
+    D(r - l);
+  }, []);
+  E(() => {
+    document.body.className = night ? "dark" : "";
+    document.documentElement.style.fontSize = font + "px";
+  }, [night, font]);
+  const toggle = () => {
+    if (!voice.current.src) load(active, true, pos);
+    else if (error) load(active);
+    else if (voice.current.paused) play();
+    else voice.current.pause();
+  };
+  function skip(step, end = false) {
+    let q = queue.current,
+      i = q.indexOf(active);
+    if (end && i === q.length - 1) return;
+    load(q[(i + step + q.length) % q.length]);
+  }
+  const like = (x) =>
+    V(fav.includes(x) ? fav.filter((i) => i !== x) : [...fav, x]);
+  const copy = async (x) => {
+    try {
+      await navigator.clipboard.writeText(x);
+      display("تم النسخ");
+    } catch {
+      prompt("انسخ النص", x);
+    }
+  };
+  const rows = tracks.filter(
+    ([x, name]) =>
+      normalize(name).includes(normalize(search)) &&
+      (!query || query === name) &&
+      (!day || x.startsWith(day)) &&
+      (!liked || fav.includes(x)),
+  );
+  const heart = (x) => (
+    <button
+      aria-label={fav.includes(x) ? "إزالة من المفضلة" : "إضافة للمفضلة"}
+      aria-pressed={fav.includes(x)}
+      onClick={() => like(x)}
+    >
+      <I n={3} fill={fav.includes(x)} />
+    </button>
+  );
+  return (
+    <>
+      <header>
+        <div className="wrap line">
+          <button className="brand" onClick={() => go(0)}>
+            ۞ أثر أبي
+          </button>
+          <div className="line">
+            <button
+              onClick={() => F(font >= 21 ? 17 : font + 2)}
+              aria-label="تغيير حجم الخط"
+            >
+              ع {font === 21 ? "−" : "+"}
+            </button>
+            <button onClick={() => N(!night)}>
+              {night ? "نهاري" : "ليلي"}
+            </button>
+          </div>
+        </div>
+      </header>
+      <div className="wrap layout">
+        <nav className={page === 0 ? "homeNav" : ""}>
+          {sections.map((s, i) => (
+            <button
+              key={s}
+              aria-current={page === i ? "page" : undefined}
+              onClick={() => go(i)}
+            >
+              <I n={i} />
+              {s}
+            </button>
+          ))}
+        </nav>
+        <main>
+          {page !== 0 && (
+            <div className="line heading">
+              <h1>{sections[page]}</h1>
+              <button onClick={() => go(0)}>الرئيسية ←</button>
+            </div>
+          )}
+          {page === 0 && (
+            <>
+              <div className="hero">
+                <Garden />
+                <small>في ذكرى أبي</small>
+                <h1>صدقة جارية على روح أبي</h1>
+                <p>{prayers[0]}</p>
+                <div className="group">
+                  <button className="gold" onClick={toggle}>
+                    <I n={playing ? 9 : 8} />
+                    {playing ? "إيقاف مؤقت" : "استمع لأبي"}
+                  </button>
+                  <button onClick={() => share(prayers[0])}>شارك الدعاء</button>
+                </div>
+              </div>
+              <button className="featured line" onClick={() => go(1)}>
+                <I n={1} />
+                <span>
+                  <b>القرآن بصوت أبي</b>
+                  <small>{num(tracks.length)} مقطعًا من {num(new Set(tracks.map(t=>t[1])).size)} سورة</small>
+                </span>
+                <em>كل التلاوات ←</em>
+              </button>
+              <div className="grid">
+                {sections.slice(2).map((s, j) => (
+                  <button key={s} onClick={() => go(j + 2)}>
+                    <I n={j + 2} />
+                    <span>
+                      <b>{s}</b>
+                      <small>{hints[j + 2]}</small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <aside>
+                <div className="line">
+                  <b>✧ &nbsp;دعاء اليوم</b>
+                  <button
+                    onClick={() =>
+                      share(prayers[new Date().getDate() % prayers.length])
+                    }
+                  >
+                    مشاركة
+                  </button>
+                </div>
+                <p>{prayers[new Date().getDate() % prayers.length]}</p>
+              </aside>
+              <h2>أحدث التلاوات</h2>
+              {[...tracks]
+                .reverse()
+                .slice(0, 3)
+                .map((t) => (
+                  <button
+                    key={t[0]}
+                    className="song recent"
+                    onClick={() => {
+                      queue.current = tracks;
+                      t === active ? toggle() : load(t);
+                    }}
+                  >
+                    <I n={t === active && playing ? 9 : 8} />
+                    <span>
+                      سورة {t[1]}
+                      <small>{label(t[0])}</small>
+                    </span>
+                    <time dir="ltr">{time(t[3] - t[2])}</time>
+                  </button>
+                ))}
+              <footer>
+                كان أبي يحفظ جزءًا من القرآن الكريم. اللهم ارفعه بكل آية حفظها
+                درجةً في الجنة.
+              </footer>
+            </>
+          )}
+          {page === 1 && (
+            <>
+              <div className="filters">
+                <input
+                  type="search"
+                  placeholder="ابحث باسم السورة"
+                  aria-label="بحث"
+                  value={search}
+                  onChange={(e) => searchFor(e.target.value)}
+                />
+                <select
+                  aria-label="السورة"
+                  value={query}
+                  onChange={(e) => Q(e.target.value)}
+                >
+                  <option value="">كل السور</option>
+                  {names
+                    .filter((s) => tracks.some((t) => t[1] === s))
+                    .map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                </select>
+                <select
+                  aria-label="تاريخ التسجيل"
+                  value={day}
+                  onChange={(e) => Y(e.target.value)}
+                >
+                  <option value="">كل التواريخ</option>
+                  {[...new Set(tracks.map((t) => t[0].slice(0, 8)))].map(
+                    (x) => (
+                      <option value={x} key={x}>
+                        {date(x)}
+                      </option>
+                    ),
+                  )}
+                </select>
+                <button aria-pressed={liked} onClick={() => K(!liked)}>
+                  المفضلة
+                </button>
+                <button
+                  onClick={() => {
+                    searchFor("");
+                    Y("");
+                    Q("");
+                    K(false);
+                  }}
+                >
+                  عرض الكل
+                </button>
+              </div>
+              <small>
+                {num(rows.length)} من {num(tracks.length)} · بعض التسجيلات تبدأ أو تنتهي أثناء
+                التلاوة.
+              </small>
+              {rows.length === 0 && (
+                <p>
+                  لا توجد تلاوات بهذا الاختيار. اضغط على القلب لحفظ مقطع في
+                  المفضلة.
+                </p>
+              )}
+              {rows.map((t) => (
+                <div
+                  key={t[0]}
+                  className={"row " + (id === t[0] ? "selected" : "")}
+                >
+                  <button
+                    className="song"
+                    onClick={() => {
+                      queue.current = rows;
+                      t === active ? toggle() : load(t);
+                    }}
+                  >
+                    <I n={t === active && playing ? 9 : 8} />
+                    <span>
+                      <b>{t[1]}</b>
+                      <small>
+                        {label(t[0])} · {t[0].slice(9, 11)}:{t[0].slice(11, 13)}
+                      </small>
+                    </span>
+                    <time dir="ltr">{time(t[3] - t[2])}</time>
+                  </button>
+                  {heart(t[0])}
+                </div>
+              ))}
+            </>
+          )}
+          {[2, 4, 5, 6].includes(page) && (
+            <Suspense fallback={<p>جارٍ التحميل…</p>}>
+              <Sections
+                page={page}
+                copy={copy}
+                pause={() => voice.current.pause()}
+              />
+            </Suspense>
+          )}
+          {page === 3 &&
+            prayers.map((x, i) => (
+              <article key={i}>
+                <small>{captions[i]}</small>
+                <p>{x}</p>
+                <button onClick={() => share(x)}>مشاركة الدعاء</button>{" "}
+                <button onClick={() => copy(x)}>نسخ الدعاء</button>
+              </article>
+            ))}
+          {page === 7 && (
+            <>
+              {[
+                ["نشر المصاحف", "وفّر نسخًا من المصحف لمسجد يحتاج إليها."],
+                [
+                  "نشر العلم النافع",
+                  "أهدِ كتابًا نافعًا لمكتبة يستفيد منها الطلاب.",
+                ],
+                [
+                  "الدعاء المستمر",
+                  "خصّص وقتًا كل يوم للدعاء لأبيك بالمغفرة والرحمة.",
+                ],
+                [
+                  "سقيا الماء",
+                  "ساهم في تركيب مبرد مياه أو صيانته في مكان يحتاجه الناس.",
+                ],
+                [
+                  "تعليم القرآن",
+                  "اسأل دارًا لتحفيظ القرآن عن تكلفة توفير مصاحف للطلاب أو كفالة طالب.",
+                ],
+                [
+                  "الصدقة على المحتاجين",
+                  "جهّز وجبة أو اتفق مع مطعم قريب على وجبات لمن يحتاجها.",
+                ],
+              ].map(([a, b]) => (
+                <article key={a}>
+                  <b>{a}</b>
+                  <div>{b}</div>
+                </article>
+              ))}
+              <small>
+                الموقع لا يجمع تبرعات. يمكنك تنفيذ الفكرة بنفسك أو مع جهة تثق
+                بها.
+              </small>
+            </>
+          )}
+        </main>
+      </div>
+      <div className="dock">
+        <audio
+          ref={voice}
+          loop={loop}
+          preload="none"
+          onPlay={(e) => {
+            B(!e.currentTarget.paused);
+            X(false);
+            document.querySelector("#quranAudio")?.pause();
+            save("last", id);
+          }}
+          onPause={(e) => B(!e.currentTarget.paused)}
+          onTimeUpdate={(e) => {
+            let t = e.target.currentTime;
+            T(t);
+            if (t > 0) save("at" + id, t);
+          }}
+          onLoadedMetadata={(e) => D(e.target.duration)}
+          onError={() => X(true)}
+          onEnded={() => {
+            save("at" + id, 0);
+            skip(1, true);
+          }}
+        />
+        <div className="wrap controls">
+          <button className="info" onClick={() => go(1)}>
+            <b>سورة {title}</b>
+            <small>{label(id)}</small>
+          </button>
+          <div className="group">
+            <button aria-label="السابق" onClick={() => skip(-1)}>
+              <I n={10} />
+            </button>
+            <button
+              className="gold"
+              aria-label={playing ? "إيقاف مؤقت" : "تشغيل"}
+              onClick={toggle}
+            >
+              <I n={playing ? 9 : 8} fill />
+            </button>
+            <button aria-label="التالي" onClick={() => skip(1)}>
+              <I n={11} />
+            </button>
+          </div>
+          <div className="seek" dir="ltr">
+            <time>{time(pos)}</time>
+            <input
+              type="range"
+              min="0"
+              max={dur || 1}
+              step=".1"
+              value={pos}
+              aria-label="موضع التلاوة"
+              onChange={(e) => {
+                const t = +e.target.value;
+                T(t);
+                save("at" + id, t);
+                if (voice.current.src) voice.current.currentTime = t;
+              }}
+            />
+            <time>{time(dur)}</time>
+          </div>
+          <div className="group tools">
+            <button
+              aria-label="تكرار"
+              aria-pressed={loop}
+              onClick={() => L(!loop)}
+            >
+              <I n={12} />
+            </button>
+            {heart(id)}
+            <a
+              href={src(id)}
+              download={title + "-" + id + ".mp3"}
+              aria-label="تحميل المقطع"
+            >
+              <I n={13} />
+            </a>
+          </div>
+        </div>
+        {error && (
+          <div role="alert">
+            تعذّر التشغيل. اضغط تشغيل للمحاولة مجددًا أو افتح الملف في Chrome بعد
+            تنزيله.
+          </div>
+        )}
+      </div>
+      {msg && <output>{msg}</output>}
+    </>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
