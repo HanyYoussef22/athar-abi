@@ -72,6 +72,75 @@ function Tafsir({ v }) {
     </div>
   );
 }
+function ReaderSheet({ close, children }) {
+  const sheet = R(null),
+    drag = R(null),
+    moved = R(false);
+  E(() => {
+    const node = sheet.current,
+      previous = document.activeElement;
+    node.focus({ preventScroll: true });
+    const resize = new ResizeObserver(() =>
+      node.parentElement?.style.setProperty(
+        "--sheet-size",
+        node.offsetHeight + "px",
+      ),
+    );
+    resize.observe(node);
+    return () => {
+      resize.disconnect();
+      previous?.focus?.({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <section
+      ref={sheet}
+      className="overlay"
+      role="dialog"
+      aria-label="أدوات المصحف"
+      tabIndex={-1}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") close();
+        e.stopPropagation();
+      }}
+    >
+      <button
+        className="sheetGrip"
+        aria-label="إغلاق أدوات المصحف"
+        onClick={(e) => {
+          if (!e.detail || !moved.current) close();
+        }}
+        onPointerDown={(e) => {
+          if (e.isPrimary) {
+            moved.current = false;
+            drag.current = e.clientY;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }
+        }}
+        onPointerMove={(e) => {
+          if (drag.current != null && Math.abs(e.clientY - drag.current) > 6)
+            moved.current = true;
+          if (drag.current != null)
+            sheet.current.style.translate =
+              "0 " + Math.max(0, e.clientY - drag.current) + "px";
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+          sheet.current.style.translate = "";
+        }}
+        onPointerUp={(e) => {
+          const distance = e.clientY - drag.current;
+          drag.current = null;
+          sheet.current.style.translate = "";
+          if (distance > 60) close();
+        }}
+      >
+        <span />
+      </button>
+      {children}
+    </section>
+  );
+}
 export default function Quran({ pause, copy }) {
   const [p, P] = S(() => {
       let a = get("openAt", 0);
@@ -119,7 +188,7 @@ export default function Quran({ pause, copy }) {
   E(() => Explain(false), [sel, tools]);
   E(() => End(0), [p]);
   const pageOnly = /^(?:ال)?صفحه\s+\d+$/.test(clean(term));
-  const matches = q && !pageOnly ? lookup(q) : [];
+  const matches = !reading && q && !pageOnly ? lookup(q) : [];
   function restoreSpot() {
     const el = spot.id && document.getElementById(spot.id);
     if (el && spot.width && spot.width !== innerWidth)
@@ -424,7 +493,12 @@ export default function Quran({ pause, copy }) {
         }}
       />
       {(tools || err) && (
-        <div className="overlay">
+        <ReaderSheet
+          close={() => {
+            show(false);
+            X(false);
+          }}
+        >
           <div className="line qhead">
             <button onClick={leave}>→ الفهرس</button>
             <button
@@ -433,7 +507,7 @@ export default function Quran({ pause, copy }) {
                 X(false);
               }}
             >
-              إخفاء
+              إغلاق
             </button>
             <button
               aria-pressed={marks.includes(p)}
@@ -516,8 +590,15 @@ export default function Quran({ pause, copy }) {
             )}
           </div>
           {explain && sel && <Tafsir key={ref(sel)} v={sel} />}
-          <details className="readOptions">
-            <summary>خيارات القراءة</summary>
+          {pager}
+          <details
+            className="readOptions"
+            onToggle={(e) => {
+              if (e.currentTarget.open)
+                e.currentTarget.scrollIntoView({ block: "nearest" });
+            }}
+          >
+            <summary>خيارات القراءة والاستماع</summary>
             <div className="pickers">
               <select
                 aria-label="سرعة التلاوة"
@@ -643,8 +724,7 @@ export default function Quran({ pause, copy }) {
                 : "قرأت صفحة " + num(p) + " · متابعة الورد"}
             </button>
           )}
-          {pager}
-        </div>
+        </ReaderSheet>
       )}
       <div
         onClick={() => {

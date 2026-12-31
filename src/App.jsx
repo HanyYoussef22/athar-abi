@@ -91,13 +91,15 @@ const label = (id) =>
   (id.startsWith("20261231") ? "ملف ٣١ ديسمبر ٢٠٢٦" : date(id)) +
   " · " +
   (notes[id] || "مقطع " + num(+id.split("-")[1]));
-const recitationTitle = (name) =>
-  ["الفاتحة", "الإخلاص", "العصر"].includes(name)
-    ? "سورة " + name
-    : "آيات من سورة " + name;
+const recitationTitle = (name, key) =>
+  key === "20261231_083411-2"
+    ? "أواخر سورة الفاتحة"
+    : ["الفاتحة", "الإخلاص", "العصر"].includes(name)
+      ? "سورة " + name
+      : "آيات من سورة " + name;
 const filename = ([id, title]) =>
   "أثر أبي - " +
-  recitationTitle(title) +
+  recitationTitle(title, id) +
   " - " +
   id.slice(0, 8) +
   " - " +
@@ -863,7 +865,7 @@ function App() {
                           >
                             <I n={t === active && playing ? 9 : 8} />
                             <span>
-                              <b>{recitationTitle(t[1])}</b>
+                              <b>{recitationTitle(t[1], t[0])}</b>
                               <small>{label(t[0])}</small>
                             </span>
                             <time dir="ltr">{time(t[3] - t[2])}</time>
@@ -878,7 +880,8 @@ function App() {
                                 if (navigator.share)
                                   await navigator.share({
                                     title:
-                                      "تلاوات أبي · " + recitationTitle(t[1]),
+                                      "تلاوات أبي · " +
+                                      recitationTitle(t[1], t[0]),
                                     url,
                                   });
                                 else await copy(url);
@@ -896,7 +899,7 @@ function App() {
                             download={filename(t)}
                             aria-label={
                               "تحميل " +
-                              recitationTitle(t[1]) +
+                              recitationTitle(t[1], t[0]) +
                               " " +
                               label(t[0])
                             }
@@ -1066,7 +1069,7 @@ function App() {
         />
         <div className="wrap controls">
           <button className="info" onClick={() => go(1)}>
-            <b>{recitationTitle(title)}</b>
+            <b>{recitationTitle(title, id)}</b>
             <small>{label(id)}</small>
           </button>
           <div className="group">

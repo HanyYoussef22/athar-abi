@@ -12,10 +12,23 @@ export function swipe(move) {
   let x, y;
   return {
     onTouchStart: (e) => {
+      if (
+        e.touches.length !== 1 ||
+        e.target.closest("button,select,a") ||
+        window.visualViewport?.scale > 1
+      ) {
+        x = null;
+        return;
+      }
       x = e.touches[0].clientX;
       y = e.touches[0].clientY;
     },
+    onTouchCancel: () => {
+      x = null;
+    },
     onTouchEnd: (e) => {
+      if (x == null || e.touches.length || window.visualViewport?.scale > 1)
+        return;
       const t = e.changedTouches[0],
         dx = t.clientX - x;
       if (
