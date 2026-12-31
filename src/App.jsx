@@ -101,7 +101,11 @@ const filename = ([id, title]) =>
   " - مقطع " +
   id.split("-")[1] +
   ".mp3";
-const src = (id) => import.meta.env.BASE_URL + "audio/" + id + ".mp3?v=4";
+const src = (id) =>
+  import.meta.env.BASE_URL +
+  "audio/" +
+  id +
+  (id === "20251003_202628-3" ? ".mp3?v=5" : ".mp3?v=4");
 function Garden() {
   return (
     <svg
@@ -204,7 +208,12 @@ const routes = [
 ];
 const readPage = () =>
   Math.max(0, routes.indexOf(location.hash.slice(1).split("/")[0]));
-const linked = () => tracks.find((t) => location.hash === "#audio/" + t[0]);
+const linked = () =>
+  tracks.find(
+    (t) =>
+      location.hash.replace("20251003_202628-1", "20251003_202628-3") ===
+      "#audio/" + t[0],
+  );
 function Home({ go, toggle, playing, share }) {
   const plan = get("readingPlan", null),
     spot = get("readSpot", null),
