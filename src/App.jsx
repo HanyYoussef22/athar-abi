@@ -1,3 +1,4 @@
+import { notes } from "./data.json";
 import { Clock, Settings, Wave } from "./Tools";
 import { Memory, Install, siteURL, card } from "./Memory";
 
@@ -86,7 +87,8 @@ const date = (id) =>
     month: "long",
     year: "numeric",
   });
-const label = (id) => date(id) + " · مقطع " + num(+id.split("-")[1]);
+const label = (id) =>
+  date(id) + " · " + (notes[id] || "مقطع " + num(+id.split("-")[1]));
 const filename = ([id, title]) =>
   "أثر أبي - " +
   title +
@@ -794,8 +796,12 @@ function App() {
                             <span>
                               <b>{date(t[0])}</b>
                               <small>
-                                {t[0].slice(9, 11)}:{t[0].slice(11, 13)} · مقطع{" "}
-                                {num(+t[0].split("-")[1])}
+                                {notes[t[0]] ||
+                                  t[0].slice(9, 11) +
+                                    ":" +
+                                    t[0].slice(11, 13) +
+                                    " · مقطع " +
+                                    num(+t[0].split("-")[1])}
                               </small>
                             </span>
                             <time dir="ltr">{time(t[3] - t[2])}</time>
