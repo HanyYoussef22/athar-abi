@@ -89,9 +89,11 @@ const date = (id) =>
   });
 const label = (id) =>
   date(id) + " · " + (notes[id] || "مقطع " + num(+id.split("-")[1]));
+const recitationTitle = (name) =>
+  name === "الفاتحة" ? "سورة الفاتحة" : "آيات من سورة " + name;
 const filename = ([id, title]) =>
   "أثر أبي - " +
-  title +
+  recitationTitle(title) +
   " - " +
   id.slice(0, 8) +
   " - " +
@@ -564,6 +566,10 @@ function App() {
           )}
           {page === 1 && (
             <>
+              <small className="clipNote">
+                معظم التسجيلات آيات من السور، وقد يبدأ المقطع أو ينتهي في أثناء
+                آية.
+              </small>
               <div className="libraryBar">
                 <input
                   type="search"
@@ -726,8 +732,6 @@ function App() {
                   <button onClick={() => jump(-10)}>رجوع ١٠ ث</button>
                   <button onClick={() => jump(10)}>تقديم ١٠ ث</button>
                 </div>
-
-                <small>بعض التسجيلات تبدأ أو تنتهي أثناء التلاوة.</small>
               </details>
               {(query || day || liked || search || chosen) && (
                 <div className="line">
@@ -774,7 +778,7 @@ function App() {
                       }
                     >
                       <summary>
-                        {name}{" "}
+                        {recitationTitle(name)}{" "}
                         <small>
                           {num(group.length)} ·{" "}
                           {time(group.reduce((n, t) => n + t[3] - t[2], 0))}
@@ -794,15 +798,8 @@ function App() {
                           >
                             <I n={t === active && playing ? 9 : 8} />
                             <span>
-                              <b>{date(t[0])}</b>
-                              <small>
-                                {notes[t[0]] ||
-                                  t[0].slice(9, 11) +
-                                    ":" +
-                                    t[0].slice(11, 13) +
-                                    " · مقطع " +
-                                    num(+t[0].split("-")[1])}
-                              </small>
+                              <b>{recitationTitle(t[1])}</b>
+                              <small>{label(t[0])}</small>
                             </span>
                             <time dir="ltr">{time(t[3] - t[2])}</time>
                           </button>
@@ -815,7 +812,8 @@ function App() {
                               try {
                                 if (navigator.share)
                                   await navigator.share({
-                                    title: "تلاوات أبي · " + t[1],
+                                    title:
+                                      "تلاوات أبي · " + recitationTitle(t[1]),
                                     url,
                                   });
                                 else await copy(url);
@@ -832,7 +830,10 @@ function App() {
                             href={src(t[0])}
                             download={filename(t)}
                             aria-label={
-                              "تحميل سورة " + t[1] + " " + label(t[0])
+                              "تحميل " +
+                              recitationTitle(t[1]) +
+                              " " +
+                              label(t[0])
                             }
                           >
                             <I n={13} />
@@ -1014,7 +1015,7 @@ function App() {
         />
         <div className="wrap controls">
           <button className="info" onClick={() => go(1)}>
-            <b>سورة {title}</b>
+            <b>{recitationTitle(title)}</b>
             <small>{label(id)}</small>
           </button>
           <div className="group">

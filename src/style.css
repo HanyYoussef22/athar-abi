@@ -2348,3 +2348,31 @@ body:has(.scripture.midnight) {
   width: 100%;
   margin: 8px 0 0;
 }
+.clipNote {
+  display: block;
+  margin: 0 0 12px;
+  line-height: 1.7;
+  color: var(--dim);
+}
+.trackList .album .song b,
+.dock .info b {
+  white-space: normal;
+  line-height: 1.4;
+  display: block;
+}
+.trackList .album .song small {
+  white-space: normal;
+  line-height: 1.5;
+}
+@media (max-width: 480px) {
+  .trackList .album summary {
+    font-size: 0.91rem;
+    padding: 14px 10px;
+  }
+  .trackList .album .song b {
+    font-size: 0.88rem;
+  }
+  .dock .info b {
+    font-size: 0.8rem;
+  }
+}
