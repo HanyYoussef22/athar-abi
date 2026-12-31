@@ -2427,3 +2427,13 @@ body:has(.scripture.midnight) {
   .scripture .overlay{animation:revealSheet .21s ease-out}
   @keyframes revealSheet{from{transform:translate(-50%,32px);opacity:0}}
 }
+.nowVerse {
+ position:fixed; bottom:calc(12px + env(safe-area-inset-bottom));left:50%;
+ transform:translateX(-50%);width:min(94%,430px);z-index:76;
+ border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;
+ padding:6px;border-radius:22px;background:var(--card);box-shadow:0 6px 24px #06292624;
+}
+.nowVerse button{min-height:44px;font-size:.94rem;border-radius:16px;padding:7px 12px}
+.nowVerse button:first-child,.spokenPrayer .offlineRecording{color:var(--text);background:transparent;border:0}
+.spokenPrayer .offlineRecording{font-size:.86rem;min-height:42px;padding:6px 4px}
+.scripture:has(.nowVerse){padding-bottom:calc(86px + env(safe-area-inset-bottom))}

@@ -215,7 +215,81 @@ const routes = [
 const readPage = () =>
   Math.max(0, routes.indexOf(location.hash.slice(1).split("/")[0]));
 const linked = () => tracks.find((t) => location.hash === "#audio/" + t[0]);
+function RecordingTools({ src, display }) {
+  const [state, setState] = S("check");
+  const supported =
+    window.isSecureContext &&
+    "caches" in window &&
+    !!navigator.serviceWorker?.controller;
+  E(() => {
+    if (!supported) return;
+    let live = true;
+    caches
+      .open("athar-recordings-v1")
+      .then((c) => c.match(src))
+      .then((r) => {
+        if (live) setState(r ? "saved" : "empty");
+      })
+      .catch(() => {
+        if (live) setState("empty");
+      });
+    return () => {
+      live = false;
+    };
+  }, [src, supported]);
+  if (!supported) return null;
+  return (
+    <button
+      className="offlineRecording"
+      disabled={state === "check" || state === "busy"}
+      aria-pressed={state === "saved"}
+      onClick={async () => {
+        const saved = state === "saved";
+        if (saved && !confirm("حذف النسخة المحفوظة للاستماع بدون إنترنت؟"))
+          return;
+        setState("busy");
+        try {
+          const cache = await caches.open("athar-recordings-v1");
+          if (saved) await cache.delete(src);
+          else {
+            const response = await fetch(src);
+            if (
+              response.status !== 200 ||
+              response.headers.get("content-type")?.includes("text/html")
+            )
+              throw Error();
+            await cache.put(src, response);
+          }
+          setState(saved ? "empty" : "saved");
+        } catch {
+          setState(saved ? "saved" : "empty");
+          display("تعذّر تعديل النسخة المحفوظة. راجع الاتصال ومساحة الهاتف.");
+        }
+      }}
+    >
+      {state === "saved"
+        ? "✓ محفوظ بدون إنترنت"
+        : state === "busy"
+          ? "جارٍ التنفيذ…"
+          : "حفظ بدون إنترنت"}
+    </button>
+  );
+}
 function FeaturedAudio({ prayerOnly, display, extra = false }) {
+  const panel = R(null);
+  E(() => {
+    const players = panel.current.querySelectorAll("audio");
+    const remember = () =>
+      players.forEach((a) => {
+        if (a.currentTime > 0 && !a.ended)
+          save("position." + a.dataset.file, a.currentTime);
+      });
+    window.addEventListener("pagehide", remember);
+    return () => {
+      window.removeEventListener("pagehide", remember);
+      remember();
+    };
+  }, []);
   const items = extra
     ? [
         ["ibrahim", "سورة إبراهيم · الآيتان ٤٠ و٤١", "0:27"],
@@ -229,7 +303,7 @@ function FeaturedAudio({ prayerOnly, display, extra = false }) {
         ["prayer-long", "دعاء جماعي", "7:33"],
       ];
   return (
-    <article className="spokenPrayer">
+    <article className="spokenPrayer" ref={panel}>
       {items
         .slice(prayerOnly ? 1 : 0, extra || prayerOnly ? undefined : 2)
         .map(([file, title, time]) => {
@@ -250,6 +324,28 @@ function FeaturedAudio({ prayerOnly, display, extra = false }) {
               </div>
               <audio
                 aria-label={title}
+                data-file={file}
+                onLoadedMetadata={(e) => {
+                  const a = e.currentTarget,
+                    at = get("position." + file, 0);
+                  if (at > 4 && at < a.duration - 4) a.currentTime = at;
+                }}
+                onTimeUpdate={(e) => {
+                  const a = e.currentTarget,
+                    sec = Math.floor(a.currentTime);
+                  if (
+                    sec > 0 &&
+                    sec % 5 === 0 &&
+                    a.dataset.last !== String(sec)
+                  ) {
+                    a.dataset.last = String(sec);
+                    save("position." + file, sec);
+                  }
+                }}
+                onPause={(e) =>
+                  save("position." + file, e.currentTarget.currentTime)
+                }
+                onEnded={() => save("position." + file, 0)}
                 controls
                 preload="none"
                 src={src}
@@ -264,6 +360,7 @@ function FeaturedAudio({ prayerOnly, display, extra = false }) {
                   )
                 }
               />
+              <RecordingTools src={src} display={display} />
             </div>
           );
         })}

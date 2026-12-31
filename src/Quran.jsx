@@ -1,7 +1,7 @@
 import { S, E, R, useSaved, names, get, save } from "./shared";
 import { clean, swipe, useReading } from "./reading";
 import verses from "./verses.json";
-import simple from "./simple.json";
+import { useMemo } from "react";
 import { portion } from "./portion";
 const num = (n) => n.toLocaleString("ar-EG"),
   pad = (n) => String(n).padStart(3, "0");
@@ -11,16 +11,23 @@ verses.forEach((v, i) => {
   pages[v[2]].push(v);
   for (let k of [0, 3, 4]) starts[k][v[k]] ??= v;
 });
-const index = simple.map((x, i) =>
-  clean(
-    verses[i][1] === 1 && ![1, 9].includes(verses[i][0])
-      ? x.split(" ").slice(4).join(" ")
-      : x,
-  ),
-);
+let searchIndex;
+async function loadSearch() {
+  if (!searchIndex) {
+    const { default: simple } = await import("./simple.json");
+    searchIndex ??= simple.map((x, i) =>
+      clean(
+        verses[i][1] === 1 && ![1, 9].includes(verses[i][0])
+          ? x.split(" ").slice(4).join(" ")
+          : x,
+      ),
+    );
+  }
+  return searchIndex;
+}
 const ref = (v) => names[v[0] - 1] + " " + num(v[1]);
 const modes = ["السور", "الأجزاء", "الأحزاب", "العلامات"];
-function lookup(q) {
+function lookup(q, index) {
   if (q === "الكرسي" || q === "ايه الكرسي") q = "2:255";
   const group = q.match(/^(?:ال)?(جزء|حزب)\s*(\d+)$/);
   if (group) {
@@ -39,7 +46,7 @@ function lookup(q) {
   if (/^\d+$/.test(q)) return verses.filter((v) => v[1] == q);
   return verses.filter(
     (v, i) =>
-      index[i].includes(q) ||
+      index?.[i].includes(q) ||
       (v[1] === 1 && clean(names[v[0] - 1]).includes(q)),
   );
 }
@@ -188,7 +195,31 @@ export default function Quran({ pause, copy }) {
   E(() => Explain(false), [sel, tools]);
   E(() => End(0), [p]);
   const pageOnly = /^(?:ال)?صفحه\s+\d+$/.test(clean(term));
-  const matches = !reading && q && !pageOnly ? lookup(q) : [];
+
+  const [index, setIndex] = S(() => searchIndex),
+    [searchError, setSearchError] = S(false);
+  const needsWords =
+    !!q && !reading && !pageOnly && !/\d/.test(q) && q !== "الكرسي";
+  E(() => {
+    if (!needsWords || index) return;
+    let active = true;
+    setSearchError(false);
+    loadSearch()
+      .then((v) => {
+        if (active) setIndex(v);
+      })
+      .catch(() => {
+        if (active) setSearchError(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [needsWords, index]);
+  const matches = useMemo(
+    () => (!reading && q && !pageOnly ? lookup(q, index) : []),
+    [reading, q, pageOnly, index],
+  );
+
   function restoreSpot() {
     const el = spot.id && document.getElementById(spot.id);
     if (el && spot.width && spot.width !== innerWidth)
@@ -296,12 +327,15 @@ export default function Quran({ pause, copy }) {
       const el = document.getElementById("v" + sel[0] + "-" + sel[1]);
       if (
         el &&
-        (el.getBoundingClientRect().bottom > innerHeight - 180 ||
+        (el.getBoundingClientRect().bottom >
+          (document
+            .querySelector(".scripture .overlay")
+            ?.getBoundingClientRect().top ?? innerHeight - 90) ||
           el.getBoundingClientRect().top < 110)
       )
         el.scrollIntoView({ block: "center" });
     }
-  }, [sel, playing]);
+  }, [sel, playing, tools, picture]);
   E(() => {
     function key(e) {
       if (!reading || /INPUT|SELECT/.test(e.target.tagName)) return;
@@ -396,7 +430,13 @@ export default function Quran({ pause, copy }) {
               {pageOnly ? (
                 !pages[+q]?.length && <small>اختر صفحة من ١ إلى ٦٠٤</small>
               ) : (
-                <small>{num(matches.length)} نتيجة في الآيات</small>
+                <small role="status">
+                  {needsWords && !index
+                    ? searchError
+                      ? "تعذّر تحميل فهرس الآيات. جرّب البحث برقم السورة والآية."
+                      : "جارٍ تجهيز البحث…"
+                    : num(matches.length) + " نتيجة في الآيات"}
+                </small>
               )}
               {matches.slice(0, limit).map((v) => (
                 <button key={ref(v)} onClick={() => go(v[2], v)}>
@@ -465,6 +505,12 @@ export default function Quran({ pause, copy }) {
           B(true);
         }}
         onPause={() => B(false)}
+        onError={(e) => {
+          if (e.currentTarget.getAttribute("src")) {
+            B(false);
+            X(true);
+          }
+        }}
         onEnded={() => {
           if (!sel) return;
           if (!repeat || pass.current < repeat) {
@@ -492,6 +538,24 @@ export default function Quran({ pause, copy }) {
           }
         }}
       />
+      {!tools &&
+        !err &&
+        sel &&
+        (playing || audio.current?.getAttribute("src")) && (
+          <div className="nowVerse" role="group" aria-label="التلاوة الحالية">
+            <button onClick={() => show(true)}>{ref(sel)} · الخيارات</button>
+            <button
+              className="solid"
+              onClick={() =>
+                playing
+                  ? audio.current.pause()
+                  : audio.current.play().catch(() => X(true))
+              }
+            >
+              {playing ? "إيقاف مؤقت" : "متابعة"}
+            </button>
+          </div>
+        )}
       {(tools || err) && (
         <ReaderSheet
           close={() => {

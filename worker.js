@@ -58,7 +58,11 @@ async function recording(request) {
   return new Response(bytes.slice(start, end + 1), {
     status: 206,
     headers: {
-      "Content-Type": "audio/mpeg",
+      "Content-Type":
+        response.headers.get("Content-Type") ||
+        (request.url.split("?")[0].endsWith(".m4a")
+          ? "audio/mp4"
+          : "audio/mpeg"),
       "Content-Length": String(end - start + 1),
       "Content-Range": "bytes " + start + "-" + end + "/" + size,
       "Accept-Ranges": "bytes",

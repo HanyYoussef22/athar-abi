@@ -59,3 +59,20 @@ assert.deepEqual(
   audio.subarray(120, 400),
 );
 console.log("Cached audio seeking verified");
+const duaURL = scope + "audio/duaa.m4a";
+files.set(
+  duaURL,
+  new Response(read("audio/duaa.m4a"), {
+    headers: { "Content-Type": "audio/mp4" },
+  }),
+);
+events.fetch({
+  request: new Request(duaURL, { headers: { Range: "bytes=0-99" } }),
+  respondWith: (p) => (result = p),
+});
+const duaPart = await result;
+assert.equal(duaPart.status, 206);
+assert.equal(duaPart.headers.get("Content-Type"), "audio/mp4");
+assert.equal((await duaPart.arrayBuffer()).byteLength, 100);
+assert([...files.keys()].some((x) => x.includes("simple-")));
+console.log("Offline prayer seeking and Quran search asset verified");
