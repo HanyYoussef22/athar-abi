@@ -2388,3 +2388,15 @@ body:has(.scripture.midnight) {
   }
 }
 .spokenPrayer > div + div { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.invite {
+  position:fixed;inset:0;margin:auto;width:min(90vw,380px);max-height:90dvh;
+  padding:26px 22px 18px;border:1px solid var(--line);border-radius:26px;
+  background:var(--card);color:var(--text);text-align:center;line-height:1.65;
+}
+.invite::backdrop {background:rgb(5 28 24 / 58%);backdrop-filter:blur(4px)}
+.invite img {border-radius:16px}
+.invite h2 {font-size:1.28rem;margin:8px 0}
+.invite p {margin:8px 0 16px}
+.invite .steps {text-align:start;background:var(--soft);padding:12px;border-radius:14px}
+.invite button {width:100%;min-height:46px;justify-content:center}
+.invite button:last-child {background:transparent;border:0;color:var(--text)}

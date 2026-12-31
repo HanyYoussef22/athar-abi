@@ -1,4 +1,4 @@
-import { S, E, save } from "./shared";
+import { S, E, R, get, save } from "./shared";
 export const siteURL = "https://hanyyoussef22.github.io/athar-abi/";
 let offer;
 if (navigator.serviceWorker?.controller)
@@ -24,6 +24,21 @@ if ("serviceWorker" in navigator && location.protocol !== "file:")
     navigator.serviceWorker
       .register(import.meta.env.BASE_URL + "sw.js", { updateViaCache: "none" })
       .then((reg) => {
+        let checked = Date.now();
+        function check() {
+          if (
+            document.hidden ||
+            !navigator.onLine ||
+            Date.now() - checked < 60000
+          )
+            return;
+          checked = Date.now();
+          reg.update().catch(() => {
+            checked = 0;
+          });
+        }
+        document.addEventListener("visibilitychange", check);
+        window.addEventListener("online", check);
         if (reg.waiting) reg.waiting.postMessage("activate");
         reg.addEventListener("updatefound", () => {
           const w = reg.installing;
@@ -92,6 +107,95 @@ export async function card(text, theme = 0) {
     }
   }
   download(blob, file.name);
+}
+export function InstallInvite() {
+  const dialog = R(null);
+  const [ready, setReady] = S(!!offer);
+  const ios =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  E(() => {
+    const box = dialog.current;
+    const installed = () =>
+      navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+    const done = () => {
+      save("installedHere", true);
+      offer = null;
+      box.close();
+    };
+    const promptReady = () => {
+      setReady(true);
+      save("installedHere", false);
+    };
+    window.addEventListener("installready", promptReady);
+    window.addEventListener("appinstalled", done);
+    if (installed()) save("installedHere", true);
+    const timer = setTimeout(() => {
+      if (
+        !ios &&
+        !/Android|Mobile/i.test(navigator.userAgent) &&
+        !matchMedia("(pointer: coarse) and (max-width: 850px)").matches
+      )
+        return;
+      if (
+        installed() ||
+        get("installedHere", false) ||
+        get("inviteAfter", 0) > Date.now() ||
+        document.querySelector("dialog[open],.immersive") ||
+        [...document.querySelectorAll("audio")].some((a) => !a.paused) ||
+        document.hidden ||
+        document.activeElement?.matches("input,textarea,select")
+      )
+        return;
+      box.showModal?.();
+    }, 1300);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("installready", promptReady);
+      window.removeEventListener("appinstalled", done);
+    };
+  }, []);
+  async function install() {
+    if (!offer) return;
+    const event = offer;
+    offer = null;
+    setReady(false);
+    try {
+      await event.prompt();
+      if ((await event.userChoice).outcome === "accepted")
+        save("installedHere", true);
+      dialog.current?.close();
+    } catch {}
+  }
+  return (
+    <dialog
+      className="invite"
+      ref={dialog}
+      aria-labelledby="inviteTitle"
+      onClose={() => save("inviteAfter", Date.now() + 7 * 86400000)}
+    >
+      <img
+        width="64"
+        height="64"
+        alt=""
+        src={import.meta.env.BASE_URL + "icon-192.png"}
+      />
+      <h2 id="inviteTitle">نزّل أثر أبي على هاتفك الآن</h2>
+      <p>افتح المصحف والأذكار وتلاوات أبي من شاشتك الرئيسية.</p>
+      {ready ? (
+        <button className="solid" onClick={install}>
+          تثبيت الآن
+        </button>
+      ) : (
+        <p className="steps">
+          {ios
+            ? "افتح الرابط في Safari، واضغط على مشاركة، ثم «إضافة إلى الشاشة الرئيسية» ثم «إضافة»."
+            : "افتح الرابط في Chrome، ومن قائمة ⋮ اختر «إضافة إلى الشاشة الرئيسية» ثم «تثبيت»."}
+        </p>
+      )}
+      <button onClick={() => dialog.current.close()}>لاحقًا</button>
+    </dialog>
+  );
 }
 export function Install() {
   const [installed, Done] = S(

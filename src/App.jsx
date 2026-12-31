@@ -1,6 +1,6 @@
 import { notes } from "./data.json";
 import { Clock, Settings, Wave } from "./Tools";
-import { Memory, Install, siteURL, card } from "./Memory";
+import { Memory, Install, InstallInvite, siteURL, card } from "./Memory";
 
 import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
@@ -88,9 +88,13 @@ const date = (id) =>
     year: "numeric",
   });
 const label = (id) =>
-  date(id) + " · " + (notes[id] || "مقطع " + num(+id.split("-")[1]));
+  (id.startsWith("20261231") ? "ملف ٣١ ديسمبر ٢٠٢٦" : date(id)) +
+  " · " +
+  (notes[id] || "مقطع " + num(+id.split("-")[1]));
 const recitationTitle = (name) =>
-  ["الفاتحة", "الإخلاص"].includes(name) ? "سورة " + name : "آيات من سورة " + name;
+  ["الفاتحة", "الإخلاص", "العصر"].includes(name)
+    ? "سورة " + name
+    : "آيات من سورة " + name;
 const filename = ([id, title]) =>
   "أثر أبي - " +
   recitationTitle(title) +
@@ -208,53 +212,59 @@ const routes = [
 ];
 const readPage = () =>
   Math.max(0, routes.indexOf(location.hash.slice(1).split("/")[0]));
-const linked = () =>
-  tracks.find(
-    (t) =>
-      location.hash.replace("20251003_202628-1", "20251003_202628-3") ===
-      "#audio/" + t[0],
-  );
-function FeaturedAudio({ prayerOnly, display }) {
-  const items = [
-    ["full-recording", "التسجيل الكامل", "12:20"],
-    ["qunut", "دعاء القنوت · اللهم اهدنا فيمن هديت", "3:25"],
-    ["duaa", "دعاء بعد الركوع", "4:46"],
-  ];
+const linked = () => tracks.find((t) => location.hash === "#audio/" + t[0]);
+function FeaturedAudio({ prayerOnly, display, extra = false }) {
+  const items = extra
+    ? [
+        ["ibrahim", "سورة إبراهيم · الآيتان ٤٠ و٤١", "0:27"],
+        ["imran", "سورة آل عمران · جزء من الآية ١٥٢", "0:12"],
+        ["fajr", "مقطع من أذان الفجر", "1:09"],
+      ]
+    : [
+        ["full-recording", "التسجيل الكامل", "12:20"],
+        ["duaa", "دعاء بعد الركوع", "4:46"],
+        ["qunut", "دعاء القنوت", "3:25"],
+        ["prayer-long", "دعاء جماعي", "7:33"],
+      ];
   return (
     <article className="spokenPrayer">
-      {items.slice(prayerOnly ? 1 : 0).map(([file, title, time]) => {
-        const src = import.meta.env.BASE_URL + "audio/" + file + ".m4a";
-        return (
-          <div key={file}>
-            <div className="line">
-              <b>
-                {title} · <bdi>{time}</bdi>
-              </b>
-              <a
-                href={src}
-                download={title + ".m4a"}
-                aria-label={"تحميل " + title}
-              >
-                <I n={13} /> تحميل
-              </a>
+      {items
+        .slice(prayerOnly ? 1 : 0, extra || prayerOnly ? undefined : 2)
+        .map(([file, title, time]) => {
+          const src = import.meta.env.BASE_URL + "audio/" + file + ".m4a";
+          return (
+            <div key={file}>
+              <div className="line">
+                <b>
+                  {title} · <bdi>{time}</bdi>
+                </b>
+                <a
+                  href={src}
+                  download={title + ".m4a"}
+                  aria-label={"تحميل " + title}
+                >
+                  <I n={13} /> تحميل
+                </a>
+              </div>
+              <audio
+                aria-label={title}
+                controls
+                preload="none"
+                src={src}
+                onPlay={(e) =>
+                  document.querySelectorAll("audio").forEach((el) => {
+                    if (el !== e.currentTarget) el.pause();
+                  })
+                }
+                onError={() =>
+                  display(
+                    "تعذّر تشغيل " + title + "، تحقّق من الاتصال بالإنترنت.",
+                  )
+                }
+              />
             </div>
-            <audio
-              aria-label={title}
-              controls
-              preload="none"
-              src={src}
-              onPlay={(e) =>
-                document.querySelectorAll("audio").forEach((el) => {
-                  if (el !== e.currentTarget) el.pause();
-                })
-              }
-              onError={() =>
-                display("تعذّر تشغيل " + title + "، تحقّق من الاتصال بالإنترنت.")
-              }
-            />
-          </div>
-        );
-      })}
+          );
+        })}
     </article>
   );
 }
@@ -560,6 +570,7 @@ function App() {
           close={() => Prefs(false)}
         />
       )}
+      <InstallInvite />
       <header>
         <div className="wrap line">
           <button className="brand" onClick={() => go(0)}>
@@ -909,7 +920,15 @@ function App() {
               />
             </Suspense>
           )}
-          {page === 3 && <FeaturedAudio prayerOnly display={display} />}
+          {page === 3 && (
+            <>
+              <FeaturedAudio prayerOnly display={display} />
+              <details>
+                <summary>تلاوات وأذان · تسجيلات أخرى</summary>
+                <FeaturedAudio extra display={display} />
+              </details>
+            </>
+          )}
           {page === 3 && (
             <select
               className="dualist"
