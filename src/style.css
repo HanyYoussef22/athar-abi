@@ -2387,3 +2387,4 @@ body:has(.scripture.midnight) {
     font-size: 0.8rem;
   }
 }
+.spokenPrayer > div + div { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }

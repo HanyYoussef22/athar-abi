@@ -214,6 +214,49 @@ const linked = () =>
       location.hash.replace("20251003_202628-1", "20251003_202628-3") ===
       "#audio/" + t[0],
   );
+function FeaturedAudio({ prayerOnly, display }) {
+  const items = [
+    ["full-recording", "التسجيل الكامل", "12:20"],
+    ["duaa", "الدعاء", "4:46"],
+  ];
+  return (
+    <article className="spokenPrayer">
+      {items.slice(prayerOnly ? 1 : 0).map(([file, title, time]) => {
+        const src = import.meta.env.BASE_URL + "audio/" + file + ".m4a";
+        return (
+          <div key={file}>
+            <div className="line">
+              <b>
+                {title} · <bdi>{time}</bdi>
+              </b>
+              <a
+                href={src}
+                download={title + ".m4a"}
+                aria-label={"تحميل " + title}
+              >
+                <I n={13} /> تحميل
+              </a>
+            </div>
+            <audio
+              aria-label={title}
+              controls
+              preload="none"
+              src={src}
+              onPlay={(e) =>
+                document.querySelectorAll("audio").forEach((el) => {
+                  if (el !== e.currentTarget) el.pause();
+                })
+              }
+              onError={() =>
+                display("تعذّر تشغيل " + title + "، تحقّق من الاتصال بالإنترنت.")
+              }
+            />
+          </div>
+        );
+      })}
+    </article>
+  );
+}
 function Home({ go, toggle, playing, share }) {
   const plan = get("readingPlan", null),
     spot = get("readSpot", null),
@@ -575,6 +618,7 @@ function App() {
           )}
           {page === 1 && (
             <>
+              <FeaturedAudio display={display} />
               <small className="clipNote">
                 معظم التسجيلات آيات من السور، وقد يبدأ المقطع أو ينتهي في أثناء
                 آية.
@@ -864,31 +908,7 @@ function App() {
               />
             </Suspense>
           )}
-          {page === 3 && (
-            <article className="spokenPrayer">
-              <div className="line">
-                <b>استمع للدعاء</b>
-                <a
-                  href={import.meta.env.BASE_URL + "audio/duaa.m4a"}
-                  download="دعاء.m4a"
-                  aria-label="تحميل الدعاء"
-                >
-                  <I n={13} />
-                  تحميل
-                </a>
-              </div>
-              <audio
-                aria-label="تسجيل الدعاء"
-                controls
-                preload="none"
-                src={import.meta.env.BASE_URL + "audio/duaa.m4a"}
-                onPlay={() => voice.current.pause()}
-                onError={() =>
-                  display("تعذّر تشغيل الدعاء. تحقّق من الاتصال بالإنترنت.")
-                }
-              />
-            </article>
-          )}
+          {page === 3 && <FeaturedAudio prayerOnly display={display} />}
           {page === 3 && (
             <select
               className="dualist"
@@ -998,7 +1018,9 @@ function App() {
           onPlay={(e) => {
             B(!e.currentTarget.paused);
             X(false);
-            document.querySelector("#quranAudio, .spokenPrayer audio")?.pause();
+            document
+              .querySelectorAll("#quranAudio, .spokenPrayer audio")
+              .forEach((el) => el.pause());
             save("last", id);
           }}
           onPause={(e) => {
