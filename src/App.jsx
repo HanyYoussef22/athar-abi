@@ -1,5 +1,5 @@
 import { Memory, Install, siteURL, card } from "./Memory";
-import Plan from "./Plan";
+
 import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import {
@@ -200,6 +200,105 @@ const routes = [
 const readPage = () =>
   Math.max(0, routes.indexOf(location.hash.slice(1).split("/")[0]));
 const linked = () => tracks.find((t) => location.hash === "#audio/" + t[0]);
+function Home({ go, toggle, playing, share }) {
+  const plan = get("readingPlan", null),
+    spot = get("readSpot", null),
+    p = get("mushaf", 1);
+  const surah =
+    spot?.page === p
+      ? names[Number(spot.id?.split("-")[0].slice(1)) - 1]
+      : null;
+  const now = new Date(),
+    prayer =
+      prayers[
+        Math.floor(
+          (now.getTime() - now.getTimezoneOffset() * 60000) / 86400000,
+        ) % prayers.length
+      ];
+  return (
+    <section className="homePage">
+      <div className="hero">
+        <Garden />
+        <small>في ذكرى أبي</small>
+        <h1>صدقة جارية على روح أبي</h1>
+        <p>اللهم ارحمه كما ربّاني صغيرًا</p>
+        <div className="group">
+          <button className="gold" onClick={toggle}>
+            <I n={playing ? 9 : 8} />
+            {playing ? "إيقاف مؤقت" : "استمع لأبي"}
+          </button>
+          <button onClick={() => go(1)}>كل التلاوات ←</button>
+        </div>
+      </div>
+      <div className="dayTitle">
+        <h2>ورد اليوم</h2>
+        <small>
+          {now.toLocaleDateString("ar-EG", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+          })}
+        </small>
+      </div>
+      <div className="continueGrid">
+        <button
+          onClick={() => {
+            if (spot || p > 1) location.hash = "quran/read";
+            else go(2);
+          }}
+        >
+          <span>
+            <I n={2} /> <i>←</i>
+          </span>
+          <b>{spot || p > 1 ? "تابع القراءة" : "المصحف"}</b>
+          <small>
+            {spot || p > 1
+              ? (surah ? surah + " · " : "") + "صفحة " + num(p)
+              : "فهرس السور والأجزاء"}
+          </small>
+        </button>
+        <button onClick={() => go(6)}>
+          <span>
+            <I n={6} />
+            <i>←</i>
+          </span>
+          <b>{plan ? "ختمتي" : "ابدأ ختمتك"}</b>
+          <small>
+            {plan
+              ? plan.day === plan.days
+                ? "أتممت الختمة"
+                : "الورد " + num(plan.day + 1) + " من " + num(plan.days)
+              : "حدّد مدّة القراءة"}
+          </small>
+          {plan && <progress value={plan.day} max={plan.days} />}
+        </button>
+      </div>
+      <div className="homeShortcuts">
+        {[
+          [4, "الأذكار"],
+          [5, "السبحة"],
+          [3, "أدعية لأبي"],
+        ].map(([i, name]) => (
+          <button key={i} onClick={() => go(i)}>
+            <I n={i} />
+            {name}
+          </button>
+        ))}
+      </div>
+      <aside>
+        <div className="line">
+          <b>✧ دعاء اليوم</b>
+          <button onClick={() => share(prayer)}>مشاركة</button>
+        </div>
+        <p>{prayer}</p>
+      </aside>
+      <div className="homeEnd">
+        <button onClick={() => go(7)}>في ذكرى أبي ←</button>
+        <Install />
+      </div>
+    </section>
+  );
+}
 function App() {
   E(() => {
     const back = () => {
@@ -401,81 +500,7 @@ function App() {
             </>
           )}
           {page === 0 && (
-            <>
-              <div className="hero">
-                <Garden />
-                <small>في ذكرى أبي</small>
-                <h1>صدقة جارية على روح أبي</h1>
-                <p>{prayers[0]}</p>
-                <div className="group">
-                  <button className="gold" onClick={toggle}>
-                    <I n={playing ? 9 : 8} />
-                    {playing ? "إيقاف مؤقت" : "استمع لأبي"}
-                  </button>
-                  <button onClick={() => share(prayers[0])}>شارك الدعاء</button>
-                </div>
-              </div>
-              <button className="featured line" onClick={() => go(1)}>
-                <I n={1} />
-                <span>
-                  <b>القرآن بصوت أبي</b>
-                  <small>
-                    {num(tracks.length)} مقطعًا من{" "}
-                    {num(new Set(tracks.map((t) => t[1])).size)} سورة
-                  </small>
-                </span>
-                <em>كل التلاوات ←</em>
-              </button>
-              <Plan open={() => go(6)} />
-              <div className="grid">
-                {sections.slice(2).map((s, j) =>
-                  j === 4 ? null : (
-                    <button key={s} onClick={() => go(j + 2)}>
-                      <I n={j + 2} />
-                      <span>
-                        <b>{s}</b>
-                        <small>{hints[j + 2]}</small>
-                      </span>
-                    </button>
-                  ),
-                )}
-              </div>
-              <aside>
-                <div className="line">
-                  <b>✧ &nbsp;دعاء اليوم</b>
-                  <button
-                    onClick={() =>
-                      share(
-                        prayers[
-                          Math.floor(
-                            (Date.now() -
-                              new Date().getTimezoneOffset() * 60000) /
-                              86400000,
-                          ) % prayers.length
-                        ],
-                      )
-                    }
-                  >
-                    مشاركة
-                  </button>
-                </div>
-                <p>
-                  {
-                    prayers[
-                      Math.floor(
-                        (Date.now() - new Date().getTimezoneOffset() * 60000) /
-                          86400000,
-                      ) % prayers.length
-                    ]
-                  }
-                </p>
-              </aside>
-              <Install />
-              <footer>
-                كان أبي يحفظ جزءًا من القرآن الكريم. اللهم ارفعه بكل آية حفظها
-                درجةً في الجنة.
-              </footer>
-            </>
+            <Home go={go} toggle={toggle} playing={playing} share={share} />
           )}
           {page === 1 && (
             <>

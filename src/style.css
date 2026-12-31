@@ -1913,3 +1913,200 @@ body:has(.scripture.midnight) {
     transition: none;
   }
 }
+.homePage {
+  --space: clamp(12px, 1.5vw, 18px);
+}
+.homePage .hero {
+  padding: clamp(20px, 3vw, 36px);
+  border-radius: 22px;
+}
+.homePage .hero h1 {
+  margin: 2px 0;
+  font-size: clamp(1.85rem, 3.3vw, 2.65rem);
+  line-height: 1.55;
+}
+.homePage .hero p {
+  margin: 0 0 18px;
+  color: #f8e6be;
+  max-width: 100%;
+  line-height: 1.6;
+}
+.homePage .hero .group {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.homePage .hero .group button {
+  min-height: 43px;
+  padding: 8px 14px;
+  border-radius: 13px;
+}
+.homePage .garden {
+  opacity: 1;
+  left: 0;
+  width: 35%;
+  height: 100%;
+}
+.dayTitle,
+.continueGrid button span,
+.homeEnd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dayTitle {
+  margin: 20px 2px 9px;
+}
+.dayTitle h2 {
+  font-size: 1.38rem;
+  margin: 0;
+}
+.continueGrid,
+.homeShortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space);
+}
+.continueGrid button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: right;
+  gap: 3px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  padding: 16px 20px;
+  border-radius: 19px;
+}
+.continueGrid button:first-child {
+  background: var(--soft);
+}
+.continueGrid button span {
+  margin-bottom: 6px;
+}
+.continueGrid i {
+  font-style: normal;
+  color: var(--dim);
+}
+.continueGrid svg,
+.homeShortcuts svg {
+  color: var(--accent);
+  width: 24px;
+  height: 24px;
+}
+.continueGrid b {
+  font-size: 1.08rem;
+}
+.continueGrid progress {
+  height: 5px;
+  margin: 4px 0 0;
+}
+.homeShortcuts {
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  gap: 0;
+  margin: var(--space) 0;
+  padding: 12px 0;
+}
+.homeShortcuts button,
+.homeEnd button {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  min-width: 0;
+  font-size: 0.94rem;
+}
+.homeShortcuts button + button {
+  border-inline-start: 1px solid var(--line);
+}
+.homePage aside {
+  margin: 0;
+  padding: 15px 21px;
+  border-inline-start: 1px solid var(--line);
+}
+.homePage aside p {
+  margin: 9px 0 0;
+  line-height: 1.8;
+}
+.homeEnd {
+  margin: 10px 0;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.homeEnd .installBox {
+  margin: 0;
+}
+.homeEnd > button,
+.homeEnd .installBtn {
+  font-size: 0.82rem;
+  color: var(--dim);
+  background: none;
+  padding: 8px 2px;
+  min-height: 40px;
+}
+.homePage button:hover {
+  border-color: var(--accent);
+}
+@media (max-width: 680px) {
+  .homePage .hero {
+    padding: 21px 16px;
+  }
+  .homePage .hero h1 {
+    font-size: clamp(1.25rem, 5.65vw, 1.85rem);
+  }
+  .homePage .hero p {
+    font-size: 1.02rem;
+  }
+  .homePage .hero .group button {
+    font-size: 0.81rem;
+    padding: 6px 9px;
+  }
+  .homePage .garden {
+    left: -6%;
+    width: 38%;
+    height: auto;
+    opacity: 0.8;
+  }
+  .homePage .hero .group {
+    gap: 5px;
+  }
+  .homePage .hero .group button:nth-child(2) {
+    background: #12433c;
+  }
+  .dayTitle {
+    margin: 15px 0 7px;
+  }
+  .continueGrid button {
+    padding: 12px 14px;
+  }
+  .continueGrid small,
+  .dayTitle small {
+    font-size: 0.76rem;
+  }
+  .homeShortcuts button {
+    flex-direction: column;
+    padding: 4px 0;
+    gap: 6px;
+    font-size: 0.86rem;
+  }
+  .homePage aside {
+    padding: 11px 15px;
+  }
+  .homePage aside p {
+    font-size: 1.16rem;
+  }
+}
+@media (max-width: 355px) {
+  .homePage .garden {
+    opacity: 0.38;
+  }
+  .homePage .hero .group button {
+    font-size: 0.74rem;
+  }
+  .continueGrid button {
+    padding: 10px;
+  }
+}
