@@ -1866,6 +1866,17 @@ body:has(.scripture.midnight) {
   margin: auto;
   object-fit: contain;
 }
+.paper:has(.scanVerse) .madina {
+  max-height: calc(100dvh - 166px);
+}
+.scanVerse {
+  margin: 4px auto;
+  color: var(--text);
+  background: var(--soft);
+}
+.verseTools select {
+  min-width: 7rem;
+}
 .midnight .madina,
 .dark .normal .madina {
   filter: invert(1);

@@ -2,6 +2,7 @@ import { S, E, R, useSaved, names, get, save } from "./shared";
 import { clean, swipe, useReading } from "./reading";
 import verses from "./verses.json";
 import simple from "./simple.json";
+import { portion } from "./portion";
 const num = (n) => n.toLocaleString("ar-EG"),
   pad = (n) => String(n).padStart(3, "0");
 const pages = Array.from({ length: 605 }, () => []),
@@ -84,10 +85,15 @@ export default function Quran({ pause, copy }) {
     [playing, B] = S(false),
     [err, X] = S(false),
     [reader, D] = useSaved("reciter", "Alafasy_64kbps"),
-    [repeat, H] = S(false);
+    [repeat, H] = S(1);
+  const pass = R(1);
+  const [practice, Practice] = S(false),
+    [revealed, Reveal] = S([]);
+  E(() => Reveal([]), [p, practice]);
   const [reading, enter, leave] = useReading("quran"),
     [tools, show] = S(false);
-  const plan = get("readingPlan", null),
+  const [plan, setPlan] = useSaved("readingPlan", null),
+    daily = portion(plan),
     spot = get("readSpot", null);
   const initialRead = R(location.hash === "#quran/read" && !get("openAt", 0)),
     audio = R(),
@@ -107,7 +113,7 @@ export default function Quran({ pause, copy }) {
     [continuous, Continuous] = useSaved("continuous", true);
   const stats = get("visitedPages", {}),
     day = new Date().toDateString(),
-    picture = scan && !sel && !playing && failed !== p;
+    picture = scan && !practice && failed !== p;
   const [explain, Explain] = S(false),
     [end, End] = S(0);
   E(() => Explain(false), [sel, tools]);
@@ -123,8 +129,9 @@ export default function Quran({ pause, copy }) {
 
   E(() => {
     if (!reading) {
+      Practice(false);
       X(false);
-      H(false);
+      H(1);
       show(false);
       B(false);
       A(null);
@@ -170,6 +177,7 @@ export default function Quran({ pause, copy }) {
       ? rows.find((v) => "v" + v[0] + "-" + v[1] === spot.id) || first
       : first;
   function stop() {
+    pass.current = 1;
     End(0);
     if (!audio.current) return;
     audio.current.pause();
@@ -180,13 +188,14 @@ export default function Quran({ pause, copy }) {
   }
   function go(n, v = null) {
     if (n < 1 || n > 604) return;
+    if (v && q) Scan(false);
     stop();
     dir.current = n >= p ? 1 : -1;
     P(n);
     A(v);
     enter();
     show(false);
-    H(false);
+    H(1);
     T("");
     window.scrollTo(0, 0);
     if (v)
@@ -214,7 +223,7 @@ export default function Quran({ pause, copy }) {
     });
   }
   E(() => {
-    if (playing && sel) {
+    if (playing && sel && !picture) {
       const el = document.getElementById("v" + sel[0] + "-" + sel[1]);
       if (
         el &&
@@ -266,9 +275,11 @@ export default function Quran({ pause, copy }) {
                   : "الورد " + num(plan.day + 1)}
             </b>
             <span>
-              {plan
-                ? num(plan.day) + " من " + num(plan.days) + " يومًا"
-                : "اختر المدة"}{" "}
+              {daily
+                ? "المتبقي " + num(daily.remaining) + " ص"
+                : plan
+                  ? num(plan.day) + " من " + num(plan.days) + " يومًا"
+                  : "اختر المدة"}{" "}
               ←
             </span>
           </button>
@@ -386,14 +397,21 @@ export default function Quran({ pause, copy }) {
         }}
         onPause={() => B(false)}
         onEnded={() => {
-          if (!repeat && end && rows.indexOf(sel) + 1 >= end) {
+          if (!sel) return;
+          if (!repeat || pass.current < repeat) {
+            pass.current++;
+            play(sel);
+            return;
+          }
+          pass.current = 1;
+          if (end && rows.indexOf(sel) + 1 >= end) {
             stop();
             End(0);
             A(null);
             return;
           }
           let next = rows[rows.indexOf(sel) + 1];
-          if (repeat || next) play(repeat ? sel : next);
+          if (next) play(next);
           else if (continuous && p < 604) {
             dir.current = 1;
             P(p + 1);
@@ -464,9 +482,22 @@ export default function Quran({ pause, copy }) {
                 >
                   التفسير
                 </button>
-                <button aria-pressed={repeat} onClick={() => H(!repeat)}>
-                  تكرار
-                </button>
+                <select
+                  aria-label="عدد مرات سماع كل آية"
+                  value={repeat}
+                  onChange={(e) => {
+                    pass.current = 1;
+                    H(Number(e.target.value));
+                  }}
+                >
+                  <option value={1}>مرة واحدة</option>
+                  {[3, 5, 10].map((n) => (
+                    <option key={n} value={n}>
+                      {num(n)} مرات
+                    </option>
+                  ))}
+                  <option value={0}>تكرار مستمر</option>
+                </select>
                 <button onClick={() => copy(sel[5])}>نسخ</button>
                 <button
                   onClick={() => {
@@ -551,6 +582,7 @@ export default function Quran({ pause, copy }) {
                   stop();
                   A(null);
                   Failed(0);
+                  Practice(false);
                   Scan(!scan);
                   show(false);
                   window.scrollTo(0, 0);
@@ -579,20 +611,44 @@ export default function Quran({ pause, copy }) {
               </button>
             </div>
             <small>
-              صور Quran.com تحتاج إلى الإنترنت. اختيار آية أو تشغيل الصوت يعرض
-              النص التفاعلي.
+              صور المصحف تحتاج إلى الإنترنت. أثناء الاستماع يظهر رقم الآية تحت
+              الصورة.
             </small>
+            <button
+              aria-pressed={practice}
+              onClick={() => {
+                Practice(!practice);
+                show(false);
+              }}
+            >
+              {practice ? "إنهاء المراجعة" : "مراجعة الحفظ · إخفاء الآيات"}
+            </button>
           </details>
+          {daily && p === daily.start && (
+            <button
+              className="solid"
+              onClick={() => {
+                const final = p === daily.end;
+                setPlan({
+                  ...plan,
+                  day: plan.day + Number(final),
+                  next: final ? null : p + 1,
+                });
+                if (final) location.hash = "daily";
+                else go(p + 1);
+              }}
+            >
+              {p === daily.end
+                ? "أتممت آخر صفحة في الورد"
+                : "قرأت صفحة " + num(p) + " · متابعة الورد"}
+            </button>
+          )}
           {pager}
         </div>
       )}
       <div
         onClick={() => {
           show(!tools);
-          if (!tools && !playing) {
-            stop();
-            A(null);
-          }
           X(false);
         }}
         key={p}
@@ -621,11 +677,22 @@ export default function Quran({ pause, copy }) {
         {scan && failed === p && (
           <small>تعذّر تحميل الصورة، فُتحت الصفحة النصية.</small>
         )}
+        {practice && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              Practice(false);
+            }}
+          >
+            المس رقم الآية لكشفها · إنهاء المراجعة
+          </button>
+        )}
         <div className="ayat" hidden={picture && loaded === p}>
           {rows.map((v) => {
             const [s, n, , , , text] = v,
               bas = n === 1 && s !== 1 && s !== 9,
-              parts = text.split(" ");
+              parts = text.split(" "),
+              hidden = practice && !revealed.includes(v);
             return (
               <span key={ref(v)}>
                 {n === 1 && <strong>سورة {names[s - 1]}</strong>}
@@ -643,6 +710,14 @@ export default function Quran({ pause, copy }) {
                   }}
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (practice && !tools) {
+                      Reveal(
+                        hidden
+                          ? [...revealed, v]
+                          : revealed.filter((item) => item !== v),
+                      );
+                      return;
+                    }
                     X(false);
                     if (tools) {
                       show(false);
@@ -656,12 +731,30 @@ export default function Quran({ pause, copy }) {
                     }
                   }}
                 >
-                  {bas ? parts.slice(4).join(" ") : text} <i>{num(n)}</i>
+                  {hidden ? "•••" : bas ? parts.slice(4).join(" ") : text}{" "}
+                  <i>{num(n)}</i>
                 </span>{" "}
               </span>
             );
           })}
         </div>
+        {picture && loaded === p && sel && (
+          <button
+            className="scanVerse"
+            onClick={(e) => {
+              e.stopPropagation();
+              Scan(false);
+              show(false);
+              requestAnimationFrame(() =>
+                document
+                  .getElementById("v" + sel[0] + "-" + sel[1])
+                  ?.scrollIntoView({ block: "center" }),
+              );
+            }}
+          >
+            {ref(sel)} · عرض الآية في النص
+          </button>
+        )}
         <center>﴿ {num(p)} ﴾</center>
       </div>
     </section>

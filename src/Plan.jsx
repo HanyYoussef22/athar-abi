@@ -1,4 +1,5 @@
 import { Calendar } from "./Tools";
+import { portion } from "./portion";
 import { S, useSaved, save } from "./shared";
 const num = (n) => n.toLocaleString("ar-EG");
 export default function Plan({ open }) {
@@ -6,8 +7,7 @@ export default function Plan({ open }) {
     [days, D] = S(30);
   const day = plan?.day || 0,
     total = plan?.days || days,
-    start = Math.floor((day * 604) / total) + 1,
-    end = Math.floor(((day + 1) * 604) / total);
+    { start, end } = portion(plan) || {};
   const title = !plan
     ? "ابدأ ختمتك"
     : day === total
@@ -77,9 +77,11 @@ export default function Plan({ open }) {
                   href="#quran/read"
                   onClick={() => save("openAt", start)}
                 >
-                  اقرأ الورد
+                  {plan.next ? "تابع الورد" : "اقرأ الورد"}
                 </a>
-                <button onClick={() => set({ ...plan, day: day + 1 })}>
+                <button
+                  onClick={() => set({ ...plan, next: null, day: day + 1 })}
+                >
                   أتممت الورد
                 </button>
               </div>
@@ -89,7 +91,9 @@ export default function Plan({ open }) {
           )}
           <div className="line">
             {day > 0 && (
-              <button onClick={() => set({ ...plan, day: day - 1 })}>
+              <button
+                onClick={() => set({ ...plan, next: null, day: day - 1 })}
+              >
                 تراجع
               </button>
             )}
