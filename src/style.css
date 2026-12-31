@@ -2461,3 +2461,23 @@ body:has(.installScreen){padding:0}
 .homePage aside{border:0;background:transparent;padding:6px}
 .homePage aside p{margin:4px 0 0;line-height:1.85}
 }
+.dhGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 8px}
+.dhGrid .periodCard{min-width:0;margin:0;padding:16px;display:flex;align-items:flex-start;flex-direction:column;gap:10px;justify-content:flex-start}
+.dhGrid .periodCard:nth-child(-n+2){background:var(--soft)}
+.dhGrid .orb{width:36px;height:36px;font:700 1rem Tajawal,sans-serif}
+.dhGrid .periodCard:nth-child(-n+8) .orb{font:1.5rem serif}
+.dhGrid .periodCard:nth-child(-n+2) .orb{background:var(--card)}
+.dhGrid .periodCard b{line-height:1.4;display:block}
+.dhGrid .periodCard small{font-size:.84rem;color:var(--dim);padding-top:3px}
+.dhGrid progress{width:100%;height:4px;margin:0;accent-color:var(--accent)}
+.dhHome .entries button span{font-size:.87rem;display:block;color:var(--dim);line-height:1.6}
+.dhHome .tip a{color:inherit;text-decoration:underline}
+.extras .supportChat{display:flex;align-items:center;text-align:start;gap:14px;padding:16px 20px;margin:14px 0;background:var(--soft);color:var(--text);border-radius:18px;text-decoration:none}
+.supportChat small{margin-top:3px;color:var(--dim);line-height:1.6}
+@media(max-width:480px){
+.dhGrid{gap:10px}
+.dhGrid .periodCard{padding:12px;gap:6px}
+.dhGrid .periodCard b{font-size:1.13rem}
+.dhGrid .periodCard small{font-size:.79rem}
+.homePage .hero p{max-width:76%;font-size:.94rem}
+}

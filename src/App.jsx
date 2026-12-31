@@ -99,7 +99,7 @@ const recitationTitle = (name, key) =>
       ? "سورة " + name
       : "آيات من سورة " + name;
 const filename = ([id, title]) =>
-  "أثر أبي - " +
+  "أثر - " +
   recitationTitle(title, id) +
   " - " +
   id.slice(0, 8) +
@@ -389,7 +389,7 @@ function Home({ go, toggle, playing, share, track, resume }) {
         <Garden />
 
         <h1>صدقة جارية على روح أبي</h1>
-        <p>اللهم ارحمه كما ربّاني صغيرًا</p>
+        <p>اللهم تقبّل هذا العمل خالصًا لوجهك، وارحم أبي كما ربّاني صغيرًا.</p>
         <div className="group">
           <button className="gold" onClick={toggle}>
             <I n={playing ? 9 : 8} />
@@ -640,7 +640,7 @@ function App() {
     media.metadata = new MediaMetadata({
       title: recitationTitle(title, id),
       artist: "تلاوات أبي",
-      album: "أثر أبي",
+      album: "أثر",
       artwork: [
         {
           src: new URL(import.meta.env.BASE_URL + "icon-512.png", location.href)
@@ -710,7 +710,7 @@ function App() {
       <header>
         <div className="wrap line">
           <button className="brand" onClick={() => go(0)}>
-            ۞ أثر أبي
+            ۞ أثر
           </button>
           <button
             className="gear"
@@ -758,6 +758,30 @@ function App() {
                     ←
                   </button>
                 ))}
+                <a
+                  className="supportChat"
+                  href="https://wa.me/201033893153"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <svg
+                    width="25"
+                    height="25"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5A9 9 0 1 1 21 11.5Z" />
+                    <path d="M8 10h8m-8 4h5" />
+                  </svg>
+                  <span>
+                    <b>تواصل مع الدعم</b>
+                    <small>للإبلاغ عن خطأ أو اقتراح تحسين عبر واتساب</small>
+                  </span>
+                  <i aria-hidden="true">↗</i>
+                </a>
               </div>
             </>
           )}

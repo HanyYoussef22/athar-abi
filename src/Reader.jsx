@@ -1,3 +1,4 @@
+import chapters from "./adhkar.json";
 import { clean, swipe, useReading } from "./reading";
 import { S, useSaved, get, save } from "./shared";
 import { useEffect, useRef } from "react";
@@ -5,7 +6,7 @@ const num = (x) => x.toLocaleString("ar-EG");
 const b = "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ\n";
 const t =
   "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد، وهو على كل شيء قدير.";
-function list(i) {
+function original(i) {
   if (i === 6)
     return [
       ["قبل الطعام", 1, "بسم الله.", null],
@@ -45,7 +46,7 @@ function list(i) {
       ],
       ["التسبيح", 33, "سبحان الله، والحمد لله، والله أكبر.", 69],
       ["تمام المئة", 1, t, 69],
-      ["آية الكرسي", 1, list(0)[0][2], 71],
+      ["آية الكرسي", 1, original(0)[0][2], 71],
     ];
   if (i === 4)
     return [
@@ -237,6 +238,82 @@ function list(i) {
     ["الصلاة على النبي", 10, "اللهم صلِّ وسلِّم على نبينا محمد."],
   ];
 }
+
+const existing = [
+  [],
+  [],
+  [105, 104, 106, 106, 106],
+  [66, 67, 69, 69, 71],
+  [1, 3],
+  [207],
+  [178, 180],
+  [16, 20, 21],
+];
+const labels = {
+  2: "الذكر عند الاستيقاظ ليلًا",
+  4: "خواتيم آل عمران",
+  68: "التهليل",
+  70: "الإخلاص والمعوّذتان",
+  72: "بعد المغرب والفجر",
+  73: "بعد الفجر",
+  99: "الإخلاص والمعوّذتان",
+  100: "آية الكرسي",
+  101: "آخر آيتين من البقرة",
+  102: "باسمك ربي",
+  103: "اللهم إنك خلقت نفسي",
+  107: "رب السماوات والأرض",
+  108: "الحمد لله الذي أطعمنا",
+  109: "عالم الغيب والشهادة",
+  110: "السجدة والملك",
+  111: "أسلمت نفسي إليك",
+};
+const periods = ["الصباح", "المساء", ...chapters.map((c) => c[0])];
+const books = periods.map((_, i) => {
+  if (i < 2)
+    return original(i).map(([title, n, x], j) => [
+      title,
+      n,
+      x,
+      j === 0
+        ? 75
+        : j < 4
+          ? 76
+          : j < 20
+            ? j + 73
+            : (i ? [97, 98] : [93, 94, 95, 96, 98])[j - 20],
+    ]);
+  const source = chapters[i - 2][1];
+  const prior = existing[i] || [];
+  const retained = prior.length
+    ? original(i).map(([title, n, x], j) => {
+        const code = prior[j],
+          full = source.find((row) => row[3] === code);
+        return [
+          title,
+          n,
+          [16, 20, 21, 178, 207].includes(code) ? full[2] : x,
+          code,
+        ];
+      })
+    : [];
+  return [
+    ...retained,
+    ...source
+      .filter((r) => !prior.includes(r[3]))
+      .map(([title, n, x, id]) => [labels[id] || title, n, x, id]),
+  ];
+});
+const list = (i) => books[i];
+const searchRows = books.flatMap((rows, t) =>
+  rows.map(([title, , x, id], j) => ({
+    period: periods[t],
+    t,
+    title,
+    j,
+    id,
+    search: clean([periods[t], title, x].join(" ")),
+  })),
+);
 function Book({ tab, copy, pause, initial, leave }) {
   const rows = list(tab),
     [counts, set] = useSaved("azkar" + tab, {}),
@@ -254,20 +331,7 @@ function Book({ tab, copy, pause, initial, leave }) {
     [more, Z] = S(false),
     [err, X] = S(false);
   const key = tab + "-" + j,
-    clip =
-      tab >= 3
-        ? rows[j][3]
-        : tab === 2
-          ? [105, 104, 106, 106, 106][j]
-          : j === 0
-            ? 75
-            : j < 4
-              ? 76
-              : j < 20
-                ? j + 73
-                : tab === 1
-                  ? [97, 98][j - 20]
-                  : [93, 94, 95, 96, 98][j - 20];
+    clip = rows[j][3];
   const [auto, Auto] = useSaved("autoDhikr", true),
     [buzz, Buzz] = useSaved("buzz", true),
     [advance, Advance] = S(false);
@@ -379,7 +443,7 @@ function Book({ tab, copy, pause, initial, leave }) {
           {clip != null && (
             <>
               <small>
-                استمع من حصن المسلم{" "}
+                حصن المسلم · رقم {num(clip)} · استمع{" "}
                 {clip === 69
                   ? "· صيغة التسبيح كاملة"
                   : clip === 76
@@ -444,16 +508,6 @@ function Book({ tab, copy, pause, initial, leave }) {
     </section>
   );
 }
-const periods = [
-  "الصباح",
-  "المساء",
-  "النوم",
-  "بعد الصلاة",
-  "الاستيقاظ",
-  "السفر",
-  "الطعام",
-  "الخروج والمسجد",
-];
 export default function Dhikr({ copy, pause }) {
   const [all, All] = S(false);
   const [active, enter, leave] = useReading("azkar"),
@@ -506,24 +560,22 @@ export default function Dhikr({ copy, pause }) {
       />
     );
   const fav = get("savedDhikr", []),
-    results = periods
-      .flatMap((period, t) =>
-        list(t).map(([title, , x], j) => ({ period, t, title, x, j })),
-      )
-      .filter(
-        ({ t, title, x, j }) =>
-          (!liked || fav.includes(t + "-" + j)) &&
-          (!query ||
-            clean(title + " " + x).includes(clean(query)) ||
-            clean(query) == String(j + 1)),
-      );
+    term = clean(query),
+    results =
+      term || liked
+        ? searchRows.filter(
+            ({ t, j, search, id }) =>
+              (!liked || fav.includes(t + "-" + j)) &&
+              (!term || search.includes(term) || term === String(id)),
+          )
+        : [];
   return (
     <section className="dhHome">
       <div className="azsearch">
         <input
           type="search"
           aria-label="بحث في الأذكار"
-          placeholder="ابحث في الأذكار"
+          placeholder="اسم الذكر، نصّه أو رقمه"
           value={query}
           onChange={(e) => Q(e.target.value)}
         />
@@ -533,55 +585,69 @@ export default function Dhikr({ copy, pause }) {
       </div>
       {query || liked ? (
         <div className="entries">
-          {results.map(({ period, t, title, j }) => (
+          {results.map(({ period, t, title, j, id }) => (
             <button key={t + "-" + j} onClick={() => open(t, j)}>
               {title}
-              <small>{period}</small>
+              <small>
+                {period} · {num(id)}
+              </small>
+              <span>{list(t)[j][2].slice(0, 68)}…</span>
             </button>
           ))}
           {!results.length && <p>لا توجد أذكار هنا حتى الآن.</p>}
         </div>
       ) : (
-        periods.slice(0, all ? periods.length : 3).map((name, t) => {
-          const rows = list(t),
-            counts = get("azkar" + t, {}),
-            c = counts.date === date ? counts : {},
-            done = rows.filter(([, n], i) => c[i] === n).length,
-            pos = get("dhPos" + t, {}),
-            j =
-              pos.today === date && rows[pos.j] && c[pos.j] !== rows[pos.j][1]
-                ? pos.j
-                : Math.max(
-                    0,
-                    rows.findIndex(([, n], i) => c[i] !== n),
-                  );
-          return (
-            <button
-              key={name}
-              className="periodCard"
-              onClick={() => open(t, j)}
-            >
-              <span className="orb">
-                {["☀", "☾", "✧", "۞", "☼", "↗", "◇", "⌂"][t]}
-              </span>
-              <span>
-                <b>أذكار {name}</b>
-                <small>
-                  {done === rows.length
-                    ? "اكتملت اليوم"
-                    : done
-                      ? "أتممت " + num(done) + " من " + num(rows.length)
-                      : t === 5
-                        ? "دعاء السفر"
-                        : t === 4 || t === 6
-                          ? "ذكران"
-                          : num(rows.length) + (t >= 2 ? " أذكار" : " ذكرًا")}
-                </small>
-              </span>
-              ←
-            </button>
-          );
-        })
+        <div className="dhGrid">
+          {periods.slice(0, all ? periods.length : 8).map((name, t) => {
+            const rows = list(t),
+              counts = get("azkar" + t, {}),
+              c = counts.date === date ? counts : {},
+              done = rows.filter(([, n], i) => c[i] === n).length,
+              pos = get("dhPos" + t, {}),
+              j =
+                pos.today === date && rows[pos.j] && c[pos.j] !== rows[pos.j][1]
+                  ? pos.j
+                  : Math.max(
+                      0,
+                      rows.findIndex(([, n], i) => c[i] !== n),
+                    );
+            return (
+              <button
+                key={name}
+                className="periodCard"
+                onClick={() => open(t, j)}
+              >
+                <span className="orb">
+                  {["☀", "☾", "✧", "۞", "☼", "↗", "◇", "⌂"][t] || num(t + 1)}
+                </span>
+                <span>
+                  <b>
+                    {t < 5 ? "أذكار " : ""}
+                    {name}
+                  </b>
+                  <small>
+                    {done === rows.length
+                      ? "اكتملت اليوم"
+                      : done
+                        ? "أتممت " + num(done) + " من " + num(rows.length)
+                        : num(rows.length) +
+                          " " +
+                          (rows.length === 1
+                            ? "ذكر"
+                            : rows.length <= 10
+                              ? "أذكار"
+                              : "ذكرًا")}
+                  </small>
+                </span>
+                <progress
+                  aria-label={"تقدم " + name}
+                  max={rows.length}
+                  value={done}
+                />
+              </button>
+            );
+          })}
+        </div>
       )}
       {!query && !liked && (
         <button
@@ -589,10 +655,19 @@ export default function Dhikr({ copy, pause }) {
           aria-expanded={all}
           onClick={() => All(!all)}
         >
-          {all ? "عرض أقل" : "باقي الأذكار · الصلاة والسفر وغيرها"}
+          {all ? "عرض أقل" : "عرض كل الأقسام (٣٦)"}
         </button>
       )}
-      <small className="tip">يُحفظ تقدّم اليوم على جهازك · حصن المسلم</small>
+      <small className="tip">
+        يُحفظ تقدّم اليوم على جهازك ·{" "}
+        <a
+          href="https://www.hisnmuslim.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          حصن المسلم
+        </a>
+      </small>
     </section>
   );
 }

@@ -72,7 +72,7 @@ export async function card(text, theme = 0) {
   g.direction = "rtl";
   g.fillStyle = theme === 2 ? "#865719" : "#efd297";
   g.font = "bold 80px Amiri";
-  g.fillText("أثر أبي", 540, 305);
+  g.fillText("أثر", 540, 305);
   let lines,
     size = 64;
   do {
@@ -92,7 +92,7 @@ export async function card(text, theme = 0) {
   );
   g.fillStyle = theme === 2 ? "#865719" : "#efd297";
   g.font = "43px Amiri";
-  g.fillText("صدقة جارية على روح أبي", 540, 1140);
+  g.fillText("لله تعالى، صدقة جارية على روح أبي", 540, 1140);
   g.font = "28px sans-serif";
   g.direction = "ltr";
   g.fillText(siteURL, 540, 1210);
@@ -134,7 +134,7 @@ export function AppEntry({ children }) {
       offer = null;
       Ready(false);
       Installed(true);
-      Status("تم التثبيت. افتح أثر أبي من أيقونته على الشاشة الرئيسية.");
+      Status("تم التثبيت. افتح أثر من أيقونته على الشاشة الرئيسية.");
     };
     standalone.addEventListener?.("change", mode);
     window.addEventListener("installready", available);
@@ -155,7 +155,7 @@ export function AppEntry({ children }) {
       await event.prompt();
       if ((await event.userChoice).outcome === "accepted") {
         Installed(true);
-        Status("بعد اكتمال التثبيت، افتح أثر أبي من الشاشة الرئيسية.");
+        Status("بعد اكتمال التثبيت، افتح أثر من الشاشة الرئيسية.");
       } else Status("لم يكتمل التثبيت. يمكنك التثبيت من قائمة المتصفح.");
     } catch {
       Status("استخدم خطوات التثبيت من قائمة المتصفح.");
@@ -173,7 +173,7 @@ export function AppEntry({ children }) {
     : [
         "افتح الرابط في Chrome واضغط على القائمة ⋮.",
         "اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
-        "اختر «تثبيت» ثم افتح أيقونة أثر أبي.",
+        "اختر «تثبيت» ثم افتح أيقونة أثر.",
       ];
   return (
     <main className="installScreen">
@@ -184,11 +184,11 @@ export function AppEntry({ children }) {
           height="84"
           src={import.meta.env.BASE_URL + "icon-192.png"}
         />
-        <h1>أثر أبي</h1>
-        <p className="dedication">صدقة جارية على روح أبي</p>
+        <h1>أثر</h1>
+        <p className="dedication">لله تعالى، صدقة جارية على روح أبي</p>
         <h2>{installed ? "التطبيق جاهز للفتح" : "ثبّت التطبيق للمتابعة"}</h2>
         {!installed && (
-          <p>على الهاتف، افتح المصحف والتلاوات والأذكار من تطبيق أثر أبي.</p>
+          <p>على الهاتف، افتح المصحف والتلاوات والأذكار من تطبيق أثر.</p>
         )}
         {ready && !installed && (
           <button className="solid" disabled={busy} onClick={install}>
@@ -204,7 +204,7 @@ export function AppEntry({ children }) {
           </ol>
         )}
         {!installed && (
-          <small>لو التطبيق عندك، افتح «أثر أبي» من الشاشة الرئيسية.</small>
+          <small>لو التطبيق عندك، افتح «أثر» من الشاشة الرئيسية.</small>
         )}
         <button
           className="copyInstall"
@@ -269,7 +269,7 @@ export function Install() {
             Show(!show);
           }}
         >
-          ↓ تثبيت أثر أبي على الهاتف
+          ↓ تثبيت أثر على الهاتف
         </button>
       )}
       {(show || installed) && (
@@ -313,6 +313,10 @@ export function Memory({ go }) {
     <article className="memory">
       <h2>في ذكرى أبي</h2>
       <p>
+        هذا التطبيق بكل ما فيه لله تعالى، صدقة جارية على روح أبي. اللهم تقبّله
+        منّا واغفر لأبي وارفع درجته في المهديين.
+      </p>
+      <p>
         كان أبي يحفظ جزءًا من القرآن الكريم. جمعنا هنا ما بقي لنا من تلاواته،
         ونسأل الله أن يرحمه ويرفع درجته بكل آية تلاها.
       </p>
@@ -332,14 +336,9 @@ export function Memory({ go }) {
         </button>
       </details>
       <div className="printQR">
-        <h3>شارك أثر أبي</h3>
+        <h3>شارك أثر</h3>
         {qr && (
-          <img
-            width="190"
-            height="190"
-            src={qr}
-            alt="رمز مشاركة موقع أثر أبي"
-          />
+          <img width="190" height="190" src={qr} alt="رمز مشاركة موقع أثر" />
         )}
         <small dir="ltr">{siteURL}</small>
       </div>

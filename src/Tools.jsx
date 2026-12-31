@@ -14,7 +14,7 @@ export function Clock({ notify }) {
           navigator.serviceWorker
             ?.getRegistration()
             .then((r) =>
-              r?.showNotification("أثر أبي", {
+              r?.showNotification("أثر", {
                 body: msg,
                 icon: "./icon-192.png",
               }),
