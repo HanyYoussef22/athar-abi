@@ -300,40 +300,37 @@ function Book({ tab, copy, pause, initial, leave }) {
       if (auto) Advance(true);
     }
   }
-  const screenTap =
-    tab === 0
-      ? {
-          onPointerDown(e) {
-            tap.current =
-              e.isPrimary &&
-              e.button === 0 &&
-              !e.target.closest("button, .extraDhikr")
-                ? { x: e.clientX, y: e.clientY, j, time: Date.now() }
-                : null;
-          },
-          onPointerMove(e) {
-            const t = tap.current;
-            if (t && Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10)
-              tap.current = null;
-          },
-          onPointerCancel() {
-            tap.current = null;
-          },
-          onClick(e) {
-            const t = tap.current;
-            tap.current = null;
-            if (
-              !t ||
-              t.j !== j ||
-              Date.now() - t.time > 600 ||
-              e.target.closest("button, .extraDhikr") ||
-              window.getSelection()?.toString()
-            )
-              return;
-            count();
-          },
-        }
-      : {};
+  const screenTap = {
+    onPointerDown(e) {
+      tap.current =
+        e.isPrimary &&
+        e.button === 0 &&
+        !e.target.closest("button, .extraDhikr")
+          ? { x: e.clientX, y: e.clientY, j, time: Date.now() }
+          : null;
+    },
+    onPointerMove(e) {
+      const t = tap.current;
+      if (t && Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10)
+        tap.current = null;
+    },
+    onPointerCancel() {
+      tap.current = null;
+    },
+    onClick(e) {
+      const t = tap.current;
+      tap.current = null;
+      if (
+        !t ||
+        t.j !== j ||
+        Date.now() - t.time > 600 ||
+        e.target.closest("button, .extraDhikr") ||
+        window.getSelection()?.toString()
+      )
+        return;
+      count();
+    },
+  };
   return (
     <section className="reader immersive quiet" {...screenTap}>
       <div className="line">
@@ -411,8 +408,7 @@ function Book({ tab, copy, pause, initial, leave }) {
         <p>{x}</p>
         <button className="count" disabled={v === n} onClick={count}>
           <span key={v}>
-            {v === n ? "✓ اكتمل" : tab === 0 ? "المس الشاشة للعدّ" : "قرأت"}　
-            {num(v)} من {num(n)}
+            {v === n ? "✓ اكتمل" : "المس الشاشة للعدّ"}　{num(v)} من {num(n)}
           </span>
         </button>
         <div className="line">

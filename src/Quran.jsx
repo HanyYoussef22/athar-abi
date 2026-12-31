@@ -168,6 +168,45 @@ export default function Quran({ pause, copy }) {
   E(() => Reveal([]), [p, practice]);
   const [reading, enter, leave] = useReading("quran"),
     [tools, show] = S(false);
+  const [keepAwake, keep] = useSaved("keepReaderAwake", false),
+    [awakeFailed, failedWake] = S(false);
+  E(() => {
+    failedWake(false);
+    if (!reading || !keepAwake || !navigator.wakeLock) return;
+    let lock,
+      closed = false,
+      pending = false;
+    async function acquire() {
+      if (document.hidden || pending || (lock && !lock.released)) return;
+      pending = true;
+      try {
+        lock = await navigator.wakeLock.request("screen");
+        if (closed) {
+          await lock.release();
+          return;
+        }
+        failedWake(false);
+        lock.addEventListener(
+          "release",
+          () => {
+            if (!closed && !document.hidden) failedWake(true);
+          },
+          { once: true },
+        );
+      } catch {
+        if (!closed) failedWake(true);
+      } finally {
+        pending = false;
+      }
+    }
+    acquire();
+    document.addEventListener("visibilitychange", acquire);
+    return () => {
+      closed = true;
+      document.removeEventListener("visibilitychange", acquire);
+      lock?.release().catch(() => {});
+    };
+  }, [keepAwake, reading]);
   const [plan, setPlan] = useSaved("readingPlan", null),
     daily = portion(plan),
     spot = get("readSpot", null);
@@ -743,6 +782,19 @@ export default function Quran({ pause, copy }) {
               >
                 متابعة التلاوة {continuous ? "✓" : "—"}
               </button>
+              {navigator.wakeLock && (
+                <button
+                  aria-pressed={keepAwake}
+                  onClick={() => keep(!keepAwake)}
+                >
+                  إبقاء الشاشة مضيئة {keepAwake ? "✓" : ""}
+                </button>
+              )}
+              {awakeFailed && (
+                <small role="status">
+                  تعذّر إبقاء الشاشة مضيئة. راجع إعدادات توفير الطاقة.
+                </small>
+              )}
               <button
                 onClick={() => {
                   let name = prompt("اسم العلامة", labels[p] || "");

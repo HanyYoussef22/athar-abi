@@ -2388,18 +2388,7 @@ body:has(.scripture.midnight) {
   }
 }
 .spokenPrayer > div + div { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-.invite {
-  position:fixed;inset:0;margin:auto;width:min(90vw,380px);max-height:90dvh;
-  padding:26px 22px 18px;border:1px solid var(--line);border-radius:26px;
-  background:var(--card);color:var(--text);text-align:center;line-height:1.65;
-}
-.invite::backdrop {background:rgb(5 28 24 / 58%);backdrop-filter:blur(4px)}
-.invite img {border-radius:16px}
-.invite h2 {font-size:1.28rem;margin:8px 0}
-.invite p {margin:8px 0 16px}
-.invite .steps {text-align:start;background:var(--soft);padding:12px;border-radius:14px}
-.invite button {width:100%;min-height:46px;justify-content:center}
-.invite button:last-child {background:transparent;border:0;color:var(--text)}
+
 .scripture .overlay{
   padding:0 clamp(12px,4vw,24px) calc(10px + env(safe-area-inset-bottom));
   max-height:78dvh;overscroll-behavior:contain;outline:none;
@@ -2437,3 +2426,38 @@ body:has(.scripture.midnight) {
 .nowVerse button:first-child,.spokenPrayer .offlineRecording{color:var(--text);background:transparent;border:0}
 .spokenPrayer .offlineRecording{font-size:.86rem;min-height:42px;padding:6px 4px}
 .scripture:has(.nowVerse){padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+main.installScreen {
+  width:100%;max-width:none;min-height:100dvh;display:grid;place-items:center;
+  margin:0;padding:calc(24px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse at top,#e2eee5,transparent 65%),#f8f6ef;
+  color:#123e37;text-align:center;line-height:1.7
+}
+body:has(.installScreen){padding:0}
+.installScreen section{width:min(100%,410px);min-width:0}
+.installScreen img{border-radius:24px;box-shadow:0 10px 26px #103e3822}
+.installScreen h1{font:700 2.45rem/1.35 Amiri,serif;margin:12px 0 0}
+.installScreen .dedication{margin:0 0 24px;color:#816431}
+.installScreen h2{margin:0;font-size:1.24rem}
+.installScreen p{margin:8px auto 16px;max-width:32ch}
+.installScreen ol{list-style:none;counter-reset:step;background:#fffdf8;border:1px solid #dbe6da;border-radius:22px;padding:8px 16px;text-align:start}
+.installScreen li{counter-increment:step;display:flex;gap:12px;align-items:center;padding:12px 0;font-size:.96rem}
+.installScreen li+li{border-top:1px solid #e6ebe2}
+.installScreen li::before{content:counter(step,arabic-indic);background:#e4efe8;color:#124b41;border-radius:50%;flex:0 0 30px;line-height:30px;text-align:center}
+.installScreen button{width:100%;justify-content:center;min-height:48px}
+.installScreen .solid{background:#103e38;color:white;margin:8px auto 20px}
+.installScreen .copyInstall{color:#124b41;background:transparent;border:0;text-decoration:underline}
+.installScreen small{color:#465f58;display:block}
+.installScreen [role=status]:not(:empty){padding:12px;margin:14px 0;background:#e4efe8;border-radius:16px}
+@media(max-width:760px){
+.homePage .hero{padding:20px 16px;border-radius:24px}
+.homePage .hero h1{margin:0 0 4px}
+.homePage .hero .group button{min-height:44px;font-size:.9rem;padding:8px 12px}
+.homePage .hero .group{gap:8px}
+.homePage .hero p{margin-bottom:14px}
+.homePage .continueGrid button{border-radius:18px;min-width:0}
+.homePage .homeShortcuts{background:var(--card);border:1px solid var(--line);border-radius:18px;gap:0;padding:10px 0}
+.homePage .homeShortcuts button{background:none;border:none;border-radius:0;box-shadow:none;min-width:0}
+.homePage .homeShortcuts button+button{border-inline-start:1px solid var(--line)}
+.homePage aside{border:0;background:transparent;padding:6px}
+.homePage aside p{margin:4px 0 0;line-height:1.85}
+}

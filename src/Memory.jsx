@@ -1,4 +1,4 @@
-import { S, E, R, get, save } from "./shared";
+import { S, E, save } from "./shared";
 export const siteURL = "https://hanyyoussef22.github.io/athar-abi/";
 let offer;
 if (navigator.serviceWorker?.controller)
@@ -108,93 +108,123 @@ export async function card(text, theme = 0) {
   }
   download(blob, file.name);
 }
-export function InstallInvite() {
-  const dialog = R(null);
-  const [ready, setReady] = S(!!offer);
-  const ios =
-    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+const ios =
+  /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const mobile =
+  ios ||
+  navigator.userAgentData?.mobile ||
+  /Android|Mobile|Windows Phone/i.test(navigator.userAgent);
+const standalone = matchMedia("(display-mode: standalone)");
+export function AppEntry({ children }) {
+  const [app, setApp] = S(() => standalone.matches || !!navigator.standalone);
+  const [ready, Ready] = S(!!offer),
+    [busy, Busy] = S(false),
+    [status, Status] = S("");
+  const [installed, Installed] = S(false);
   E(() => {
-    const box = dialog.current;
-    const installed = () =>
-      navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+    const mode = () => setApp(standalone.matches || !!navigator.standalone);
+    const available = () => {
+      Ready(true);
+      Installed(false);
+      Status("");
+    };
     const done = () => {
-      save("installedHere", true);
       offer = null;
-      box.close();
+      Ready(false);
+      Installed(true);
+      Status("تم التثبيت. افتح أثر أبي من أيقونته على الشاشة الرئيسية.");
     };
-    const promptReady = () => {
-      setReady(true);
-      save("installedHere", false);
-    };
-    window.addEventListener("installready", promptReady);
+    standalone.addEventListener?.("change", mode);
+    window.addEventListener("installready", available);
     window.addEventListener("appinstalled", done);
-    if (installed()) save("installedHere", true);
-    const timer = setTimeout(() => {
-      if (
-        !ios &&
-        !/Android|Mobile/i.test(navigator.userAgent) &&
-        !matchMedia("(pointer: coarse) and (max-width: 850px)").matches
-      )
-        return;
-      if (
-        installed() ||
-        get("installedHere", false) ||
-        get("inviteAfter", 0) > Date.now() ||
-        document.querySelector("dialog[open],.immersive") ||
-        [...document.querySelectorAll("audio")].some((a) => !a.paused) ||
-        document.hidden ||
-        document.activeElement?.matches("input,textarea,select")
-      )
-        return;
-      box.showModal?.();
-    }, 1300);
     return () => {
-      clearTimeout(timer);
-      window.removeEventListener("installready", promptReady);
+      standalone.removeEventListener?.("change", mode);
+      window.removeEventListener("installready", available);
       window.removeEventListener("appinstalled", done);
     };
   }, []);
+  if (!mobile || app) return children;
   async function install() {
-    if (!offer) return;
+    if (!offer || busy) return;
     const event = offer;
     offer = null;
-    setReady(false);
+    Busy(true);
     try {
       await event.prompt();
-      if ((await event.userChoice).outcome === "accepted")
-        save("installedHere", true);
-      dialog.current?.close();
-    } catch {}
+      if ((await event.userChoice).outcome === "accepted") {
+        Installed(true);
+        Status("بعد اكتمال التثبيت، افتح أثر أبي من الشاشة الرئيسية.");
+      } else Status("لم يكتمل التثبيت. يمكنك التثبيت من قائمة المتصفح.");
+    } catch {
+      Status("استخدم خطوات التثبيت من قائمة المتصفح.");
+    } finally {
+      Busy(false);
+      Ready(!!offer);
+    }
   }
+  const steps = ios
+    ? [
+        "افتح الرابط في Safari واضغط على «مشاركة».",
+        "اختر «إضافة إلى الشاشة الرئيسية».",
+        "فعّل «فتح كتطبيق ويب» إن ظهر، ثم اضغط «إضافة».",
+      ]
+    : [
+        "افتح الرابط في Chrome واضغط على القائمة ⋮.",
+        "اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
+        "اختر «تثبيت» ثم افتح أيقونة أثر أبي.",
+      ];
   return (
-    <dialog
-      className="invite"
-      ref={dialog}
-      aria-labelledby="inviteTitle"
-      onClose={() => save("inviteAfter", Date.now() + 7 * 86400000)}
-    >
-      <img
-        width="64"
-        height="64"
-        alt=""
-        src={import.meta.env.BASE_URL + "icon-192.png"}
-      />
-      <h2 id="inviteTitle">نزّل أثر أبي على هاتفك الآن</h2>
-      <p>افتح المصحف والأذكار وتلاوات أبي من شاشتك الرئيسية.</p>
-      {ready ? (
-        <button className="solid" onClick={install}>
-          تثبيت الآن
+    <main className="installScreen">
+      <section>
+        <img
+          alt=""
+          width="84"
+          height="84"
+          src={import.meta.env.BASE_URL + "icon-192.png"}
+        />
+        <h1>أثر أبي</h1>
+        <p className="dedication">صدقة جارية على روح أبي</p>
+        <h2>{installed ? "التطبيق جاهز للفتح" : "ثبّت التطبيق للمتابعة"}</h2>
+        {!installed && (
+          <p>على الهاتف، افتح المصحف والتلاوات والأذكار من تطبيق أثر أبي.</p>
+        )}
+        {ready && !installed && (
+          <button className="solid" disabled={busy} onClick={install}>
+            {busy ? "جارٍ التثبيت…" : "تثبيت الآن"}
+          </button>
+        )}
+        <div role="status">{status}</div>
+        {!installed && !ready && (
+          <ol>
+            {steps.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ol>
+        )}
+        {!installed && (
+          <small>لو التطبيق عندك، افتح «أثر أبي» من الشاشة الرئيسية.</small>
+        )}
+        <button
+          className="copyInstall"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(location.href);
+              Status(
+                "تم نسخ الرابط. افتحه في " +
+                  (ios ? "Safari" : "Chrome") +
+                  " للتثبيت.",
+              );
+            } catch {
+              prompt("انسخ رابط التطبيق", location.href);
+            }
+          }}
+        >
+          نسخ الرابط لفتحه في المتصفح
         </button>
-      ) : (
-        <p className="steps">
-          {ios
-            ? "افتح الرابط في Safari، واضغط على مشاركة، ثم «إضافة إلى الشاشة الرئيسية» ثم «إضافة»."
-            : "افتح الرابط في Chrome، ومن قائمة ⋮ اختر «إضافة إلى الشاشة الرئيسية» ثم «تثبيت»."}
-        </p>
-      )}
-      <button onClick={() => dialog.current.close()}>لاحقًا</button>
-    </dialog>
+      </section>
+    </main>
   );
 }
 export function Install() {

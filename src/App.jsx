@@ -1,6 +1,6 @@
 import { notes } from "./data.json";
 import { Clock, Settings, Wave } from "./Tools";
-import { Memory, Install, InstallInvite, siteURL, card } from "./Memory";
+import { Memory, Install, AppEntry, siteURL, card } from "./Memory";
 
 import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
@@ -22,6 +22,7 @@ import "@fontsource/tajawal/arabic-700.css";
 import "./style.css";
 const Sections = lazy(() => import("./Sections"));
 const surahs = names.filter((name) => tracks.some((t) => t[1] === name));
+const orderedTracks = surahs.flatMap((s) => tracks.filter((t) => t[1] === s));
 const dates = [...new Set(tracks.map((t) => t[0].slice(0, 8)))].reverse();
 import { normalize } from "./shared";
 const sections = [
@@ -367,7 +368,7 @@ function FeaturedAudio({ prayerOnly, display, extra = false }) {
     </article>
   );
 }
-function Home({ go, toggle, playing, share }) {
+function Home({ go, toggle, playing, share, track, resume }) {
   const plan = get("readingPlan", null),
     spot = get("readSpot", null),
     p = get("mushaf", 1);
@@ -386,15 +387,15 @@ function Home({ go, toggle, playing, share }) {
     <section className="homePage">
       <div className="hero">
         <Garden />
-        <small>في ذكرى أبي</small>
+
         <h1>صدقة جارية على روح أبي</h1>
         <p>اللهم ارحمه كما ربّاني صغيرًا</p>
         <div className="group">
           <button className="gold" onClick={toggle}>
             <I n={playing ? 9 : 8} />
-            {playing ? "إيقاف مؤقت" : "استمع لأبي"}
+            {playing ? "إيقاف مؤقت" : resume ? "تابع · " + track : "استمع لأبي"}
           </button>
-          <button onClick={() => go(1)}>كل التلاوات ←</button>
+          <button onClick={() => go(1)}>التلاوات ←</button>
         </div>
       </div>
       <div className="dayTitle">
@@ -478,7 +479,6 @@ function Home({ go, toggle, playing, share }) {
       </aside>
       <div className="homeEnd">
         <button onClick={() => go(7)}>في ذكرى أبي ←</button>
-        <Install />
       </div>
     </section>
   );
@@ -500,7 +500,7 @@ function App() {
   E(() => {
     if (!minutes) return;
     let id = setTimeout(() => {
-      voice.current.pause();
+      document.querySelectorAll("audio").forEach((a) => a.pause());
       Sleep(0);
       display("انتهى مؤقت النوم");
     }, minutes * 60000);
@@ -525,7 +525,10 @@ function App() {
   }, []);
   const [search, searchFor] = S(""),
     [page, P] = S(() => readPage()),
-    [night, N] = useSaved("dark", false),
+    [night, N] = useSaved(
+      "dark",
+      matchMedia("(prefers-color-scheme: dark)").matches,
+    ),
     [font, F] = useSaved("font", 17),
     [fav, V] = useSaved("fav", []),
     [msg, M] = S(""),
@@ -631,6 +634,38 @@ function App() {
     if (end && i === q.length - 1) return;
     load(q[(i + step + q.length) % q.length]);
   }
+  E(() => {
+    if (!playing || !navigator.mediaSession || !window.MediaMetadata) return;
+    const media = navigator.mediaSession;
+    media.metadata = new MediaMetadata({
+      title: recitationTitle(title, id),
+      artist: "تلاوات أبي",
+      album: "أثر أبي",
+      artwork: [
+        {
+          src: new URL(import.meta.env.BASE_URL + "icon-512.png", location.href)
+            .href,
+          sizes: "512x512",
+          type: "image/png",
+        },
+      ],
+    });
+    const handlers = {
+      nexttrack: () => skip(1),
+      previoustrack: () => skip(-1),
+    };
+    for (const [key, fn] of Object.entries(handlers))
+      try {
+        media.setActionHandler(key, fn);
+      } catch {}
+    return () => {
+      for (const key of Object.keys(handlers))
+        try {
+          media.setActionHandler(key, null);
+        } catch {}
+      media.metadata = null;
+    };
+  }, [playing, id]);
   const like = (x) =>
     V(fav.includes(x) ? fav.filter((i) => i !== x) : [...fav, x]);
   const copy = async (x) => {
@@ -641,16 +676,18 @@ function App() {
       prompt("انسخ النص", x);
     }
   };
-  const rows = surahs
-    .flatMap((s) => tracks.filter((t) => t[1] === s))
-    .filter(
-      ([x, name]) =>
-        normalize(name).includes(normalize(search)) &&
-        (!query || query === name) &&
-        (!day || x.startsWith(day)) &&
-        (!liked || fav.includes(x)) &&
-        (!chosen || lists.find((l) => l.name === chosen)?.ids.includes(x)),
-    );
+  const rows = React.useMemo(
+    () =>
+      orderedTracks.filter(
+        ([x, name]) =>
+          normalize(name).includes(normalize(search)) &&
+          (!query || query === name) &&
+          (!day || x.startsWith(day)) &&
+          (!liked || fav.includes(x)) &&
+          (!chosen || lists.find((l) => l.name === chosen)?.ids.includes(x)),
+      ),
+    [search, query, day, liked, fav, chosen, lists],
+  );
   const heart = (x) => (
     <button
       aria-label={fav.includes(x) ? "إزالة من المفضلة" : "إضافة للمفضلة"}
@@ -669,7 +706,7 @@ function App() {
           close={() => Prefs(false)}
         />
       )}
-      <InstallInvite />
+
       <header>
         <div className="wrap line">
           <button className="brand" onClick={() => go(0)}>
@@ -725,7 +762,14 @@ function App() {
             </>
           )}
           {page === 0 && (
-            <Home go={go} toggle={toggle} playing={playing} share={share} />
+            <Home
+              track={title}
+              resume={pos > 2 && pos < dur - 1}
+              go={go}
+              toggle={toggle}
+              playing={playing}
+              share={share}
+            />
           )}
           {page === 1 && (
             <>
@@ -1231,4 +1275,8 @@ function App() {
     </>
   );
 }
-ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+ReactDOM.createRoot(document.getElementById("root")).render(
+  <AppEntry>
+    <App />
+  </AppEntry>,
+);
