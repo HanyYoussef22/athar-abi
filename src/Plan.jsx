@@ -1,3 +1,4 @@
+import { Calendar } from "./Tools";
 import { S, useSaved, save } from "./shared";
 const num = (n) => n.toLocaleString("ar-EG");
 export default function Plan({ open }) {
@@ -44,13 +45,27 @@ export default function Plan({ open }) {
             </select>
           </label>
           <p>حوالي {num(Math.ceil(604 / days))} صفحة يوميًا</p>
-          <button className="solid" onClick={() => set({ days, day: 0 })}>
+          <button
+            className="solid"
+            onClick={() =>
+              set({
+                days,
+                day: 0,
+                start: [
+                  new Date().getFullYear(),
+                  new Date().getMonth(),
+                  new Date().getDate(),
+                ],
+              })
+            }
+          >
             ابدأ الختمة
           </button>
         </>
       ) : (
         <>
           <progress max={total} value={day} />
+          <Calendar plan={plan} />
           {day < total ? (
             <>
               <p>

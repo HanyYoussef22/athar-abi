@@ -2110,3 +2110,225 @@ body:has(.scripture.midnight) {
     padding: 10px;
   }
 }
+.gear {
+  font-size: 1.25rem;
+  border: 0;
+  min-width: 44px;
+  background: transparent;
+}
+.prefs {
+  width: min(94%, 480px);
+  max-height: 86dvh;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  border-radius: 24px;
+  padding: 20px;
+}
+.prefs::backdrop {
+  background: #09272288;
+}
+.prefs h2 {
+  margin: 0;
+}
+.prefs label,
+.prefs summary,
+.calendar summary,
+.cards summary {
+  padding: 13px 0;
+  cursor: pointer;
+}
+.prefs details,
+.prefs label {
+  border-bottom: 1px solid var(--line);
+}
+.prefs input[type="checkbox"] {
+  width: 23px;
+  height: 23px;
+  accent-color: #19765b;
+}
+.prefs input[type="time"] {
+  min-width: 0;
+  max-width: 46%;
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.prefs .pickers,
+.prefs button,
+.prefs small {
+  margin: 8px 0;
+}
+.prefs > button {
+  width: 100%;
+}
+.times,
+.calendar > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  text-align: center;
+}
+.times div,
+.calendar span {
+  padding: 9px 0;
+  background: var(--soft);
+  border-radius: 10px;
+}
+.times b {
+  display: block;
+}
+.prefs p,
+.explain p {
+  font-size: 1.08rem;
+}
+.calendar > div {
+  grid-template-columns: repeat(5, 1fr);
+  font-size: 0.85rem;
+}
+.calendar .ok {
+  background: #155448;
+  color: #fff;
+}
+.calendar .due {
+  outline: 2px solid var(--accent);
+}
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 54px;
+  margin: 10px 0;
+  position: relative;
+}
+.wave i {
+  background: var(--accent);
+  flex: 1;
+  border-radius: 4px;
+}
+.wave input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.wave:focus-within {
+  outline: 2px solid var(--accent);
+}
+.audioOptions .pickers,
+.readOptions .pickers {
+  margin: 9px 0;
+}
+.audioOptions .indexes,
+.verseTools,
+.prefs .line,
+.plan .group {
+  flex-wrap: wrap;
+}
+.audioOptions .indexes button {
+  flex-basis: 100px;
+}
+.explain {
+  padding: 12px;
+  background: var(--card);
+  max-height: 32dvh;
+  overflow: auto;
+  border-radius: 12px;
+}
+.large button,
+.large select {
+  min-height: 50px;
+}
+.large .tabs button {
+  font-size: 14px;
+}
+.large .homeShortcuts button {
+  white-space: normal;
+  font-size: 0.82rem;
+}
+.large .dayTitle,
+.large .continueGrid {
+  flex-wrap: wrap;
+}
+.large .continueGrid {
+  grid-template-columns: 1fr;
+}
+.large .homePage .hero .garden {
+  opacity: 0.35;
+}
+.large .hero h1 {
+  font-size: 1.55rem;
+}
+.large .row .song small {
+  white-space: normal;
+}
+@media (max-width: 540px) {
+  .large .row {
+    flex-wrap: wrap;
+  }
+  .large .row .song {
+    flex-basis: 100%;
+  }
+  .large .periodCard {
+    padding: 12px;
+  }
+  .large .homeShortcuts {
+    gap: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .large .tabs button {
+    font-size: 12px;
+  }
+  .large .mushaf .line {
+    flex-wrap: wrap;
+  }
+  .large .times {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prefs[open] {
+    animation: appear 0.25s ease-out;
+  }
+  .paper {
+    --angle: -18deg;
+    animation-duration: 0.38s;
+  }
+  .paper.backward {
+    --angle: 18deg;
+  }
+}
+.showPeriods {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: var(--dim);
+  font-size: 0.9rem;
+}
+.audioOptions details {
+  border-bottom: 1px solid var(--line);
+}
+.audioOptions details summary {
+  padding: 12px 0;
+}
+.large .gear {
+  min-width: 52px;
+}
+@media (max-width: 410px) {
+  .large .indexes {
+    flex-wrap: wrap;
+  }
+  .large .indexes button {
+    flex-basis: 85px;
+  }
+  .large .pickers select {
+    font-size: 16px;
+  }
+  .large .hero h1 {
+    font-size: 1.2rem;
+  }
+}

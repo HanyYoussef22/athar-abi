@@ -1,3 +1,4 @@
+import { Clock, Settings, Wave } from "./Tools";
 import { Memory, Install, siteURL, card } from "./Memory";
 
 import React, { lazy, Suspense } from "react";
@@ -233,8 +234,8 @@ function Home({ go, toggle, playing, share }) {
       <div className="dayTitle">
         <h2>ورد اليوم</h2>
         <small>
-          {now.toLocaleDateString("ar-EG", {
-            weekday: "long",
+          {now.toLocaleDateString("ar-EG-u-ca-islamic-umalqura", {
+            weekday: "short",
             day: "numeric",
             month: "long",
           })}
@@ -275,11 +276,28 @@ function Home({ go, toggle, playing, share }) {
       </div>
       <div className="homeShortcuts">
         {[
-          [4, "الأذكار"],
+          [
+            4,
+            now.getHours() < 12
+              ? "أذكار الصباح"
+              : now.getHours() < 20
+                ? "أذكار المساء"
+                : "أذكار النوم",
+          ],
           [5, "السبحة"],
           [3, "أدعية لأبي"],
         ].map(([i, name]) => (
-          <button key={i} onClick={() => go(i)}>
+          <button
+            key={i}
+            onClick={() => {
+              if (i === 4)
+                save(
+                  "jumpPeriod",
+                  now.getHours() < 12 ? 0 : now.getHours() < 20 ? 1 : 2,
+                );
+              go(i);
+            }}
+          >
             <I n={i} />
             {name}
           </button>
@@ -299,11 +317,35 @@ function Home({ go, toggle, playing, share }) {
     </section>
   );
 }
+const topics = [
+  ["المغفرة والرحمة", [0, 4, 7]],
+  ["القبر ورفعة الدرجة", [1, 3, 8]],
+  ["القرآن والإحسان", [2, 5, 9, 11]],
+  ["الوفاء واللقاء", [6, 10]],
+];
 function App() {
+  const [settings, Prefs] = S(false),
+    [senior, Senior] = useSaved("large", false),
+    [minutes, Sleep] = S(0),
+    [lists, Lists] = useSaved("playlists", []),
+    [chosen, Choose] = S(""),
+    [panel, Panel] = S(false),
+    [pending, Busy] = S(false);
+  E(() => {
+    if (!minutes) return;
+    let id = setTimeout(() => {
+      voice.current.pause();
+      Sleep(0);
+      display("انتهى مؤقت النوم");
+    }, minutes * 60000);
+    return () => clearTimeout(id);
+  }, [minutes]);
+
   E(() => {
     const back = () => {
       P(readPage());
       if (linked()) {
+        Choose("");
         searchFor("");
         K(false);
         Q("");
@@ -343,6 +385,14 @@ function App() {
     queue = R(tracks),
     [id, title, l, r] = active;
   const go = (i) => {
+    if (i === 1 && get("openFav", false)) {
+      save("openFav", false);
+      K(true);
+      Y("");
+      Q("");
+      Choose("");
+      searchFor("");
+    }
     if (readPage() !== i) location.hash = routes[i];
     P(i);
     window.scrollTo(0, 0);
@@ -394,8 +444,9 @@ function App() {
   }, []);
   E(() => {
     document.body.className = night ? "dark" : "";
-    document.documentElement.style.fontSize = font + "px";
-  }, [night, font]);
+    document.documentElement.style.fontSize = (senior ? 22 : font) + "px";
+    document.body.classList.toggle("large", senior);
+  }, [night, font, senior]);
   const jump = (delta) => {
     let at = Math.max(0, Math.min(Math.max(0, dur - 0.1), pos + delta));
     if (!voice.current.src) load(active, false, at);
@@ -431,7 +482,8 @@ function App() {
         normalize(name).includes(normalize(search)) &&
         (!query || query === name) &&
         (!day || x.startsWith(day)) &&
-        (!liked || fav.includes(x)),
+        (!liked || fav.includes(x)) &&
+        (!chosen || lists.find((l) => l.name === chosen)?.ids.includes(x)),
     );
   const heart = (x) => (
     <button
@@ -444,22 +496,25 @@ function App() {
   );
   return (
     <>
+      <Clock notify={display} />
+      {settings && (
+        <Settings
+          {...{ night, N, font, F, senior, Senior }}
+          close={() => Prefs(false)}
+        />
+      )}
       <header>
         <div className="wrap line">
           <button className="brand" onClick={() => go(0)}>
             ۞ أثر أبي
           </button>
-          <div className="line">
-            <button
-              onClick={() => F(font >= 21 ? 17 : font + 2)}
-              aria-label="تغيير حجم الخط"
-            >
-              ع {font === 21 ? "−" : "+"}
-            </button>
-            <button onClick={() => N(!night)}>
-              {night ? "نهاري" : "ليلي"}
-            </button>
-          </div>
+          <button
+            className="gear"
+            onClick={() => Prefs(true)}
+            aria-label="الإعدادات"
+          >
+            ⚙
+          </button>
         </div>
       </header>
       <div className="wrap layout">
@@ -486,6 +541,9 @@ function App() {
             <>
               <Install />
               <div className="extras">
+                <button onClick={() => Prefs(true)}>
+                  مواقيت الصلاة والقبلة والإعدادات ←
+                </button>
                 {[6, 3, 5, 7].map((i) => (
                   <button key={i} onClick={() => go(i)}>
                     <I n={i} />
@@ -523,35 +581,128 @@ function App() {
                   <I n={3} fill={liked} />
                 </button>
               </div>
-              <details className="audioOptions">
-                <summary>خيارات العرض والتشغيل</summary>
+              <details
+                className="audioOptions"
+                onToggle={(e) => Panel(e.currentTarget.open)}
+              >
+                <summary>
+                  خيارات التشغيل {chosen && " · " + chosen}{" "}
+                  {minutes > 0 && " · مؤقت"}
+                </summary>
+                {panel && <Wave url={src(id)} {...{ pos, dur, voice }} />}
                 <div className="pickers">
                   <select
-                    aria-label="السورة"
-                    value={query}
-                    onChange={(e) => {
-                      searchFor("");
-                      Q(e.target.value);
-                    }}
+                    aria-label="مؤقت النوم"
+                    value={minutes}
+                    onChange={(e) => Sleep(+e.target.value)}
                   >
-                    <option value="">كل السور</option>
-                    {surahs.map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="التاريخ"
-                    value={day}
-                    onChange={(e) => Y(e.target.value)}
-                  >
-                    <option value="">كل التواريخ</option>
-                    {dates.map((x) => (
-                      <option key={x} value={x}>
-                        {date(x)}
+                    {[0, 5, 15, 30, 60].map((m) => (
+                      <option key={m} value={m}>
+                        {m ? num(m) + " دقيقة" : "مؤقت النوم"}
                       </option>
                     ))}
                   </select>
+                  <select
+                    aria-label="قوائم التشغيل"
+                    value={chosen}
+                    onChange={(e) => {
+                      Choose(e.target.value);
+                      K(false);
+                      Q("");
+                      Y("");
+                      searchFor("");
+                    }}
+                  >
+                    <option value="">كل التلاوات</option>
+                    {lists.map((l) => (
+                      <option key={l.name}>{l.name}</option>
+                    ))}
+                  </select>
                 </div>
+                <details>
+                  <summary>القوائم والحفظ دون إنترنت</summary>
+                  <div className="indexes">
+                    <button
+                      disabled={!rows.length}
+                      onClick={() => {
+                        let name = prompt(
+                          "اسم قائمة التلاوات المعروضة",
+                        )?.trim();
+                        if (!name) return;
+                        if (lists.some((x) => x.name === name))
+                          return display("اسم القائمة موجود");
+                        Lists([...lists, { name, ids: rows.map((t) => t[0]) }]);
+                        Choose(name);
+                      }}
+                    >
+                      حفظ النتائج كقائمة
+                    </button>
+                    {chosen && (
+                      <button
+                        onClick={() => {
+                          if (confirm("حذف القائمة فقط؟")) {
+                            Lists(lists.filter((l) => l.name !== chosen));
+                            Choose("");
+                          }
+                        }}
+                      >
+                        حذف القائمة
+                      </button>
+                    )}
+                    <button
+                      disabled={pending || !rows.length}
+                      onClick={async () => {
+                        if (location.protocol === "file:" || !window.caches)
+                          return display("استخدم النسخة المنشورة");
+                        Busy(true);
+                        try {
+                          let cache = await caches.open("athar-recordings-v1");
+                          for (let [x] of rows) {
+                            let url = src(x);
+                            if (!(await cache.match(url))) await cache.add(url);
+                          }
+                          display("تم حفظ التلاوات المعروضة على الجهاز");
+                        } catch {
+                          display("لم يكتمل الحفظ، راجع الاتصال والمساحة");
+                        } finally {
+                          Busy(false);
+                        }
+                      }}
+                    >
+                      {pending ? "جارٍ الحفظ…" : "حفظ للاستماع دون نت"}
+                    </button>
+                  </div>
+                </details>
+                <details>
+                  <summary>تصفية بالسورة والتاريخ</summary>
+                  <div className="pickers">
+                    <select
+                      aria-label="السورة"
+                      value={query}
+                      onChange={(e) => {
+                        searchFor("");
+                        Q(e.target.value);
+                      }}
+                    >
+                      <option value="">كل السور</option>
+                      {surahs.map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="التاريخ"
+                      value={day}
+                      onChange={(e) => Y(e.target.value)}
+                    >
+                      <option value="">كل التواريخ</option>
+                      {dates.map((x) => (
+                        <option key={x} value={x}>
+                          {date(x)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </details>
                 <div className="indexes">
                   <button
                     disabled={!rows.length}
@@ -560,7 +711,7 @@ function App() {
                       load(rows[0], true, 0);
                     }}
                   >
-                    شغّل القائمة
+                    تشغيل الكل
                   </button>
                   <button
                     aria-pressed={autoNext}
@@ -573,16 +724,14 @@ function App() {
                   <button onClick={() => jump(-10)}>رجوع ١٠ ث</button>
                   <button onClick={() => jump(10)}>تقديم ١٠ ث</button>
                 </div>
-                <div className="indexes">
-                  <button onClick={() => go(3)}>دعاء لأبي</button>
-                  <button onClick={() => go(5)}>التسبيح</button>
-                </div>
+
                 <small>بعض التسجيلات تبدأ أو تنتهي أثناء التلاوة.</small>
               </details>
-              {(query || day || liked || search) && (
+              {(query || day || liked || search || chosen) && (
                 <div className="line">
                   <small>
                     {[
+                      chosen,
                       query,
                       day && date(day),
                       liked && "المفضلة",
@@ -597,6 +746,7 @@ function App() {
                       Y("");
                       Q("");
                       K(false);
+                      Choose("");
                     }}
                   >
                     عرض الكل
@@ -706,9 +856,9 @@ function App() {
               onChange={(e) => Udua(+e.target.value)}
             >
               <option value={-1}>كل الأدعية</option>
-              {captions.map((x, i) => (
-                <option key={i} value={i}>
-                  {x.split(" · ")[0]}
+              {topics.map(([name], i) => (
+                <option value={i} key={name}>
+                  {name}
                 </option>
               ))}
             </select>
@@ -716,13 +866,20 @@ function App() {
           {page === 3 &&
             prayers.map(
               (x, i) =>
-                (dua === -1 || dua === i) && (
+                (dua === -1 || topics[dua]?.[1].includes(i)) && (
                   <article key={i}>
                     <small>{captions[i]}</small>
                     <p>{x}</p>
                     <button onClick={() => share(x)}>مشاركة الدعاء</button>{" "}
                     <button onClick={() => copy(x)}>نسخ الدعاء</button>
-                    <button onClick={() => card(x)}>بطاقة دعاء</button>
+                    <details className="cards">
+                      <summary>بطاقة دعاء</summary>
+                      {["زمردي", "كحلي", "ورقي"].map((label, i) => (
+                        <button key={i} onClick={() => card(x, i)}>
+                          {label}
+                        </button>
+                      ))}
+                    </details>
                   </article>
                 ),
             )}

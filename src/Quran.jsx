@@ -34,6 +34,35 @@ function lookup(q) {
       (v[1] === 1 && clean(names[v[0] - 1]).includes(q)),
   );
 }
+function Tafsir({ v }) {
+  const [text, Set] = S("");
+  E(() => {
+    const ctrl = new AbortController();
+    fetch(
+      "https://api.quran.com/api/v4/tafsirs/16/by_ayah/" + v[0] + ":" + v[1],
+      { signal: ctrl.signal },
+    )
+      .then((r) => r.json())
+      .then((d) => {
+        if (!d.tafsir?.text) throw Error();
+        Set(
+          new DOMParser().parseFromString(d.tafsir.text, "text/html").body
+            .textContent,
+        );
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted)
+          Set("تعذّر تحميل التفسير. تأكد من الاتصال بالإنترنت.");
+      });
+    return () => ctrl.abort();
+  }, [v]);
+  return (
+    <div className="explain">
+      <b>التفسير الميسّر · {ref(v)}</b>
+      <p>{text || "جارٍ التحميل…"}</p>
+    </div>
+  );
+}
 export default function Quran({ pause, copy }) {
   const [p, P] = S(() => {
       let a = get("openAt", 0);
@@ -70,6 +99,10 @@ export default function Quran({ pause, copy }) {
   const stats = get("visitedPages", {}),
     day = new Date().toDateString(),
     picture = scan && !sel && !playing && failed !== p;
+  const [explain, Explain] = S(false),
+    [end, End] = S(0);
+  E(() => Explain(false), [sel, tools]);
+  E(() => End(0), [p]);
   const matches = q ? lookup(q) : [];
 
   E(() => {
@@ -118,6 +151,7 @@ export default function Quran({ pause, copy }) {
       ? rows.find((v) => "v" + v[0] + "-" + v[1] === spot.id) || first
       : first;
   function stop() {
+    End(0);
     if (!audio.current) return;
     audio.current.pause();
     audio.current.removeAttribute("src");
@@ -328,6 +362,12 @@ export default function Quran({ pause, copy }) {
         }}
         onPause={() => B(false)}
         onEnded={() => {
+          if (!repeat && end && rows.indexOf(sel) + 1 >= end) {
+            stop();
+            End(0);
+            A(null);
+            return;
+          }
           let next = rows[rows.indexOf(sel) + 1];
           if (repeat || next) play(repeat ? sel : next);
           else if (continuous && p < 604) {
@@ -394,6 +434,12 @@ export default function Quran({ pause, copy }) {
             {sel && (
               <div className="verseTools">
                 <b>{ref(sel)}</b>
+                <button
+                  aria-expanded={explain}
+                  onClick={() => Explain(!explain)}
+                >
+                  التفسير
+                </button>
                 <button aria-pressed={repeat} onClick={() => H(!repeat)}>
                   تكرار
                 </button>
@@ -414,8 +460,41 @@ export default function Quran({ pause, copy }) {
               </small>
             )}
           </div>
+          {explain && sel && <Tafsir key={ref(sel)} v={sel} />}
           <details className="readOptions">
             <summary>خيارات القراءة</summary>
+            <div className="pickers">
+              <select
+                aria-label="بداية التلاوة"
+                value={sel ? rows.indexOf(sel) : 0}
+                onChange={(e) => {
+                  stop();
+                  A(rows[+e.target.value]);
+                  End(0);
+                }}
+              >
+                {rows.map((v, i) => (
+                  <option key={i} value={i}>
+                    من {ref(v)}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="نهاية التلاوة"
+                value={end}
+                onChange={(e) => End(+e.target.value)}
+              >
+                <option value={0}>بلا تحديد</option>
+                {rows.map(
+                  (v, i) =>
+                    i >= rows.indexOf(sel) && (
+                      <option key={i} value={i + 1}>
+                        حتى {ref(v)}
+                      </option>
+                    ),
+                )}
+              </select>
+            </div>
             <div className="indexes">
               <select
                 aria-label="لون الصفحة"
@@ -532,6 +611,7 @@ export default function Quran({ pause, copy }) {
                     show(true);
                     if (!playing) {
                       stop();
+                      End(0);
                       A(v);
                     }
                   }}

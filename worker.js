@@ -14,6 +14,13 @@ self.addEventListener("activate", (event) =>
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (
+    request.method === "GET" &&
+    request.url.startsWith(self.registration.scope + "audio/")
+  ) {
+    event.respondWith(recording(request));
+    return;
+  }
+  if (
     request.method !== "GET" ||
     !request.url.startsWith(self.registration.scope) ||
     request.headers.has("range")
@@ -28,3 +35,33 @@ self.addEventListener("fetch", (event) => {
     })(),
   );
 });
+self.addEventListener("message", (event) => {
+  if (event.data === "activate") event.waitUntil(self.skipWaiting());
+});
+async function recording(request) {
+  const cache = await caches.open("athar-recordings-v1");
+  const response = await cache.match(request.url);
+  if (!response) return fetch(request);
+  const range = request.headers.get("range");
+  if (!range) return response;
+  const match = /^bytes=(\d+)-(\d*)$/.exec(range);
+  if (!match) return response;
+  const bytes = await response.arrayBuffer(),
+    size = bytes.byteLength,
+    start = +match[1],
+    end = match[2] ? Math.min(size - 1, +match[2]) : size - 1;
+  if (start > end)
+    return new Response(null, {
+      status: 416,
+      headers: { "Content-Range": "bytes */" + size },
+    });
+  return new Response(bytes.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      "Content-Type": "audio/mpeg",
+      "Content-Length": String(end - start + 1),
+      "Content-Range": "bytes " + start + "-" + end + "/" + size,
+      "Accept-Ranges": "bytes",
+    },
+  });
+}

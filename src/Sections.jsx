@@ -7,6 +7,13 @@ import Dhikr from "./Reader";
 function Counter() {
   const [n, set] = useSaved("phrase", 0),
     [c, C] = useSaved("counts", {});
+  const [log, Log] = useSaved("tasbihLog", {}),
+    today = new Date().toDateString(),
+    week = Array.from({ length: 7 }, (_, i) => {
+      let d = new Date();
+      d.setDate(d.getDate() - i);
+      return log[d.toDateString()] || 0;
+    }).reduce((a, b) => a + b, 0);
   let x = c[n] || 0;
   const [goal, G] = useSaved("goal", 33);
   return (
@@ -41,6 +48,7 @@ function Counter() {
         className="tap"
         onClick={() => {
           C({ ...c, [n]: x + 1 });
+          Log({ ...log, [today]: (log[today] || 0) + 1 });
           if (goal && (x + 1) % goal === 0 && get("buzz", true))
             navigator.vibrate?.(25);
         }}
@@ -62,7 +70,14 @@ function Counter() {
         {num(x)}
         <small>{phrases[n]}</small>
       </button>
-      <button onClick={() => C({ ...c, [n]: Math.max(0, x - 1) })}>
+      <button
+        onClick={() => {
+          if (x) {
+            C({ ...c, [n]: x - 1 });
+            Log({ ...log, [today]: Math.max(0, (log[today] || 0) - 1) });
+          }
+        }}
+      >
         تراجع
       </button>{" "}
       <button
@@ -70,6 +85,9 @@ function Counter() {
       >
         تصفير
       </button>
+      <small className="tip">
+        اليوم {num(log[today] || 0)} · آخر سبعة أيام {num(week)}
+      </small>
     </article>
   );
 }

@@ -6,6 +6,28 @@ const b = "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم
 const t =
   "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد، وهو على كل شيء قدير.";
 function list(i) {
+  if (i === 6)
+    return [
+      ["قبل الطعام", 1, "بسم الله.", null],
+      [
+        "بعد الطعام",
+        1,
+        "الحمد لله الذي أطعمني هذا ورزقنيه من غير حول مني ولا قوة.",
+        null,
+      ],
+    ];
+  if (i === 7)
+    return [
+      [
+        "عند الخروج من المنزل",
+        1,
+        "بسم الله، توكلت على الله، ولا حول ولا قوة إلا بالله.",
+        null,
+      ],
+      ["دخول المسجد", 1, "اللهم افتح لي أبواب رحمتك.", null],
+      ["الخروج من المسجد", 1, "اللهم إني أسألك من فضلك.", null],
+    ];
+
   if (i === 3)
     return [
       [
@@ -314,26 +336,30 @@ function Book({ tab, copy, pause, initial, leave }) {
               {favs.includes(key) ? "♥ محفوظ" : "♡ حفظ"}
             </button>
           </div>
-          <small>
-            استمع من حصن المسلم{" "}
-            {clip === 69
-              ? "· صيغة التسبيح كاملة"
-              : clip === 76
-                ? "· الإخلاص والمعوّذتان معًا"
-                : clip === 106
-                  ? "· التسبيح والتحميد والتكبير معًا"
-                  : tab === 1
-                    ? "· قد يتضمن صيغة الصباح"
-                    : ""}
-          </small>
-          <audio
-            controls
-            id="quranAudio"
-            preload="none"
-            onPlay={pause}
-            onError={() => X(true)}
-            src={"https://www.hisnmuslim.com/audio/ar/" + clip + ".mp3"}
-          />
+          {clip != null && (
+            <>
+              <small>
+                استمع من حصن المسلم{" "}
+                {clip === 69
+                  ? "· صيغة التسبيح كاملة"
+                  : clip === 76
+                    ? "· الإخلاص والمعوّذتان معًا"
+                    : clip === 106
+                      ? "· التسبيح والتحميد والتكبير معًا"
+                      : tab === 1
+                        ? "· قد يتضمن صيغة الصباح"
+                        : ""}
+              </small>
+              <audio
+                controls
+                id="quranAudio"
+                preload="none"
+                onPlay={pause}
+                onError={() => X(true)}
+                src={"https://www.hisnmuslim.com/audio/ar/" + clip + ".mp3"}
+              />
+            </>
+          )}
           {err && <small role="alert">تعذّر تحميل تسجيل الذكر.</small>}
         </div>
       )}
@@ -395,8 +421,11 @@ const periods = [
   "بعد الصلاة",
   "الاستيقاظ",
   "السفر",
+  "الطعام",
+  "الخروج والمسجد",
 ];
 export default function Dhikr({ copy, pause }) {
+  const [all, All] = S(false);
   const [active, enter, leave] = useReading("azkar"),
     [tab, set] = useSaved("period", 0),
     [initial, I] = S(null),
@@ -414,6 +443,22 @@ export default function Dhikr({ copy, pause }) {
     save("dhPos" + t, { today: date, j: i });
     enter();
   }
+  useEffect(() => {
+    let t = get("jumpPeriod", null);
+    if (t !== null) {
+      save("jumpPeriod", null);
+      const c = get("azkar" + t, {});
+      open(
+        t,
+        c.date === date
+          ? Math.max(
+              0,
+              list(t).findIndex(([, n], i) => c[i] !== n),
+            )
+          : 0,
+      );
+    }
+  }, []);
   if (active)
     return (
       <Book
@@ -467,7 +512,7 @@ export default function Dhikr({ copy, pause }) {
           {!results.length && <p>لا توجد أذكار هنا حتى الآن.</p>}
         </div>
       ) : (
-        periods.map((name, t) => {
+        periods.slice(0, all ? periods.length : 3).map((name, t) => {
           const rows = list(t),
             counts = get("azkar" + t, {}),
             c = counts.date === date ? counts : {},
@@ -486,7 +531,9 @@ export default function Dhikr({ copy, pause }) {
               className="periodCard"
               onClick={() => open(t, j)}
             >
-              <span className="orb">{["☀", "☾", "✧", "۞", "☼", "↗"][t]}</span>
+              <span className="orb">
+                {["☀", "☾", "✧", "۞", "☼", "↗", "◇", "⌂"][t]}
+              </span>
               <span>
                 <b>أذكار {name}</b>
                 <small>
@@ -496,7 +543,7 @@ export default function Dhikr({ copy, pause }) {
                       ? "أتممت " + num(done) + " من " + num(rows.length)
                       : t === 5
                         ? "دعاء السفر"
-                        : t === 4
+                        : t === 4 || t === 6
                           ? "ذكران"
                           : num(rows.length) + (t >= 2 ? " أذكار" : " ذكرًا")}
                 </small>
@@ -505,6 +552,15 @@ export default function Dhikr({ copy, pause }) {
             </button>
           );
         })
+      )}
+      {!query && !liked && (
+        <button
+          className="showPeriods"
+          aria-expanded={all}
+          onClick={() => All(!all)}
+        >
+          {all ? "عرض أقل" : "باقي الأذكار · الصلاة والسفر وغيرها"}
+        </button>
       )}
       <small className="tip">يُحفظ تقدّم اليوم على جهازك · حصن المسلم</small>
     </section>

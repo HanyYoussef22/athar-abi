@@ -1,6 +1,19 @@
-import { S, E } from "./shared";
+import { S, E, save } from "./shared";
 export const siteURL = "https://hanyyoussef22.github.io/athar-abi/";
 let offer;
+if (navigator.serviceWorker?.controller)
+  navigator.serviceWorker.addEventListener(
+    "controllerchange",
+    () => {
+      if (
+        !document.querySelector(".immersive,dialog[open]") &&
+        Array.from(document.querySelectorAll("audio")).every((a) => a.paused)
+      )
+        location.reload();
+      else window.dispatchEvent(new Event("newversion"));
+    },
+    { once: true },
+  );
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   offer = e;
@@ -9,7 +22,17 @@ window.addEventListener("beforeinstallprompt", (e) => {
 if ("serviceWorker" in navigator && location.protocol !== "file:")
   window.addEventListener("load", () =>
     navigator.serviceWorker
-      .register(import.meta.env.BASE_URL + "sw.js")
+      .register(import.meta.env.BASE_URL + "sw.js", { updateViaCache: "none" })
+      .then((reg) => {
+        if (reg.waiting) reg.waiting.postMessage("activate");
+        reg.addEventListener("updatefound", () => {
+          const w = reg.installing;
+          w?.addEventListener("statechange", () => {
+            if (w.state === "installed" && navigator.serviceWorker.controller)
+              w.postMessage("activate");
+          });
+        });
+      })
       .catch(() => {}),
   );
 function download(blob, name) {
@@ -19,20 +42,20 @@ function download(blob, name) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-export async function card(text) {
+export async function card(text, theme = 0) {
   await document.fonts.load("54px Amiri");
   const c = document.createElement("canvas"),
     g = c.getContext("2d");
   c.width = 1080;
   c.height = 1350;
-  g.fillStyle = "#103e38";
+  g.fillStyle = ["#103e38", "#152843", "#f9f2df"][theme];
   g.fillRect(0, 0, 1080, 1350);
   g.strokeStyle = "#ceac71";
   g.lineWidth = 3;
   g.stroke(new Path2D("M64 1280V375Q64 200 540 68Q1016 200 1016 375V1280Z"));
   g.textAlign = "center";
   g.direction = "rtl";
-  g.fillStyle = "#efd297";
+  g.fillStyle = theme === 2 ? "#865719" : "#efd297";
   g.font = "bold 80px Amiri";
   g.fillText("أثر أبي", 540, 305);
   let lines,
@@ -48,11 +71,11 @@ export async function card(text) {
     if (lines.length * size * 1.7 <= 660) break;
     size -= 2;
   } while (size > 20);
-  g.fillStyle = "#fff9ee";
+  g.fillStyle = theme === 2 ? "#123e37" : "#fff9ee";
   lines.forEach((x, i) =>
     g.fillText(x.trim(), 540, 710 + (i - (lines.length - 1) / 2) * size * 1.7),
   );
-  g.fillStyle = "#efd297";
+  g.fillStyle = theme === 2 ? "#865719" : "#efd297";
   g.font = "43px Amiri";
   g.fillText("صدقة جارية على روح أبي", 540, 1140);
   g.font = "28px sans-serif";
@@ -135,7 +158,7 @@ export function Install() {
               : location.protocol === "file:"
                 ? "التثبيت متاح من النسخة المنشورة فقط."
                 : "انتظر اكتمال حفظ النصوص قبل قطع الإنترنت."}{" "}
-            الصوت وصور الصفحات يحتاجان إلى الإنترنت.
+            صور الصفحات والصوت غير المحفوظ يحتاجان إلى الإنترنت.
           </small>
         </div>
       )}
@@ -163,6 +186,17 @@ export function Memory({ go }) {
         <button onClick={() => go(1)}>تلاوات أبي</button>
         <button onClick={() => go(3)}>ادعُ لأبي</button>
       </div>
+      <details>
+        <summary>تلاوات أحبها</summary>
+        <button
+          onClick={() => {
+            save("openFav", true);
+            go(1);
+          }}
+        >
+          تلاواتي المفضلة
+        </button>
+      </details>
       <div className="printQR">
         <h3>شارك أثر أبي</h3>
         {qr && (
