@@ -855,6 +855,31 @@ function App() {
             </Suspense>
           )}
           {page === 3 && (
+            <article className="spokenPrayer">
+              <div className="line">
+                <b>استمع للدعاء</b>
+                <a
+                  href={import.meta.env.BASE_URL + "audio/duaa.m4a"}
+                  download="دعاء.m4a"
+                  aria-label="تحميل الدعاء"
+                >
+                  <I n={13} />
+                  تحميل
+                </a>
+              </div>
+              <audio
+                aria-label="تسجيل الدعاء"
+                controls
+                preload="none"
+                src={import.meta.env.BASE_URL + "audio/duaa.m4a"}
+                onPlay={() => voice.current.pause()}
+                onError={() =>
+                  display("تعذّر تشغيل الدعاء. تحقّق من الاتصال بالإنترنت.")
+                }
+              />
+            </article>
+          )}
+          {page === 3 && (
             <select
               className="dualist"
               value={dua}
@@ -963,7 +988,7 @@ function App() {
           onPlay={(e) => {
             B(!e.currentTarget.paused);
             X(false);
-            document.querySelector("#quranAudio")?.pause();
+            document.querySelector("#quranAudio, .spokenPrayer audio")?.pause();
             save("last", id);
           }}
           onPause={(e) => {
