@@ -90,7 +90,7 @@ const date = (id) =>
 const label = (id) =>
   date(id) + " · " + (notes[id] || "مقطع " + num(+id.split("-")[1]));
 const recitationTitle = (name) =>
-  name === "الفاتحة" ? "سورة الفاتحة" : "آيات من سورة " + name;
+  ["الفاتحة", "الإخلاص"].includes(name) ? "سورة " + name : "آيات من سورة " + name;
 const filename = ([id, title]) =>
   "أثر أبي - " +
   recitationTitle(title) +
@@ -217,7 +217,8 @@ const linked = () =>
 function FeaturedAudio({ prayerOnly, display }) {
   const items = [
     ["full-recording", "التسجيل الكامل", "12:20"],
-    ["duaa", "الدعاء", "4:46"],
+    ["qunut", "دعاء القنوت · اللهم اهدنا فيمن هديت", "3:25"],
+    ["duaa", "دعاء بعد الركوع", "4:46"],
   ];
   return (
     <article className="spokenPrayer">
