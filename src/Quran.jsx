@@ -225,7 +225,10 @@ export default function Quran({ pause, copy }) {
     [scan, Scan] = useSaved("facsimile", false),
     [loaded, Loaded] = S(0),
     [failed, Failed] = S(0),
-    [continuous, Continuous] = useSaved("continuous", true);
+    [continuous, Continuous] = useSaved(
+      "continuous",
+      !navigator.connection?.saveData,
+    );
   const stats = get("visitedPages", {}),
     day = new Date().toDateString(),
     picture = scan && !practice && failed !== p;

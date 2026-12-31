@@ -1,4 +1,8 @@
 import { notes } from "./data.json";
+import media from "./media.json";
+const bytesFor = (url) => media[url.split("/").pop().split("?")[0]]?.[0] || 0;
+const sizeOf = (bytes) =>
+  (bytes / 1e6).toLocaleString("ar-EG", { maximumFractionDigits: 2 }) + " م.ب";
 import { Clock, Settings, Wave } from "./Tools";
 import { Memory, Install, AppEntry, siteURL, card } from "./Memory";
 
@@ -272,7 +276,7 @@ function RecordingTools({ src, display }) {
         ? "✓ محفوظ بدون إنترنت"
         : state === "busy"
           ? "جارٍ التنفيذ…"
-          : "حفظ بدون إنترنت"}
+          : "حفظ بدون إنترنت · " + sizeOf(bytesFor(src))}
     </button>
   );
 }
@@ -540,7 +544,7 @@ function App() {
     ),
     [playing, B] = S(false),
     [dua, Udua] = S(-1),
-    [autoNext, Next] = useSaved("autoNext", true),
+    [autoNext, Next] = useSaved("autoNext", !navigator.connection?.saveData),
     [pos, T] = S(0),
     [loop, L] = S(false),
     [dur, D] = S(0),
@@ -897,10 +901,28 @@ function App() {
                         Busy(true);
                         try {
                           let cache = await caches.open("athar-recordings-v1");
-                          for (let [x] of rows) {
-                            let url = src(x);
-                            if (!(await cache.match(url))) await cache.add(url);
-                          }
+                          const missing = [];
+                          for (const [x] of rows)
+                            if (!(await cache.match(src(x))))
+                              missing.push(src(x));
+                          if (!missing.length)
+                            return display(
+                              "كل التلاوات المعروضة محفوظة بالفعل",
+                            );
+                          const size = missing.reduce(
+                            (sum, url) => sum + bytesFor(url),
+                            0,
+                          );
+                          if (
+                            !confirm(
+                              "حفظ " +
+                                num(missing.length) +
+                                " من التلاوات على الجهاز؟ حجم التحميل " +
+                                sizeOf(size),
+                            )
+                          )
+                            return;
+                          for (const url of missing) await cache.add(url);
                           display("تم حفظ التلاوات المعروضة على الجهاز");
                         } catch {
                           display("لم يكتمل الحفظ، راجع الاتصال والمساحة");
@@ -910,6 +932,42 @@ function App() {
                       }}
                     >
                       {pending ? "جارٍ الحفظ…" : "حفظ للاستماع دون نت"}
+                    </button>
+                    <button
+                      disabled={pending || !rows.length}
+                      onClick={async () => {
+                        if (!window.caches || location.protocol === "file:")
+                          return display("استخدم النسخة المنشورة");
+                        Busy(true);
+                        try {
+                          const cache = await caches.open(
+                            "athar-recordings-v1",
+                          );
+                          const saved = [];
+                          for (const [x] of rows)
+                            if (await cache.match(src(x))) saved.push(src(x));
+                          if (!saved.length)
+                            return display(
+                              "لا توجد نسخ محفوظة للتلاوات المعروضة",
+                            );
+                          if (
+                            !confirm(
+                              "إزالة " +
+                                num(saved.length) +
+                                " من التلاوات المحفوظة على هذا الجهاز فقط؟ لن تتأثر المفضلة أو القوائم.",
+                            )
+                          )
+                            return;
+                          for (const url of saved) await cache.delete(url);
+                          display("تمت إزالة النسخ المحفوظة من الجهاز");
+                        } catch {
+                          display("تعذّر إتمام الإزالة");
+                        } finally {
+                          Busy(false);
+                        }
+                      }}
+                    >
+                      إزالة التنزيلات المعروضة
                     </button>
                   </div>
                 </details>

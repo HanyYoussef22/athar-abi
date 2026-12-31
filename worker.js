@@ -1,6 +1,24 @@
-self.addEventListener("install", (event) =>
-  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(assets))),
-);
+async function installAssets() {
+  const cache = await caches.open(cacheName);
+  const previous = (await caches.keys()).filter(
+    (name) => name.startsWith("athar-abi-") && name !== cacheName,
+  );
+  const missing = [];
+  for (const path of assets) {
+    // Only Vite assets carry content hashes. Refresh the unversioned shell.
+    let hit;
+    if (path.startsWith("assets/")) {
+      for (const name of previous) {
+        hit = await (await caches.open(name)).match(path);
+        if (hit) break;
+      }
+    }
+    if (hit) await cache.put(path, hit);
+    else missing.push(path);
+  }
+  await cache.addAll(missing);
+}
+self.addEventListener("install", (event) => event.waitUntil(installAssets()));
 self.addEventListener("activate", (event) =>
   event.waitUntil(
     (async () => {

@@ -76,3 +76,39 @@ assert.equal(duaPart.headers.get("Content-Type"), "audio/mp4");
 assert.equal((await duaPart.arrayBuffer()).byteLength, 100);
 assert([...files.keys()].some((x) => x.includes("simple-")));
 console.log("Offline prayer seeking and Quran search asset verified");
+const media = JSON.parse(readFileSync("src/media.json"));
+for (const [name, [bytes, peaks]] of Object.entries(media)) {
+  assert.equal(read("audio/" + name).length, bytes);
+  if (name.endsWith(".mp3")) assert.equal(peaks.length, 70);
+}
+const existing = [...files.keys()].filter((url) =>
+  url.startsWith(scope + "assets/"),
+);
+const reused = new Map();
+let downloads = [];
+vm.runInNewContext(read("sw.js").toString(), {
+  self: {
+    registration: { scope },
+    addEventListener: (ev, cb) => (events[ev] = cb),
+  },
+  caches: {
+    keys: async () => ["athar-abi-old"],
+    open: async (name) =>
+      name === "athar-abi-old"
+        ? { match: async (path) => files.get(scope + path) }
+        : {
+            put: async (k, v) => reused.set(k, v),
+            addAll: async (paths) => (downloads = paths),
+          },
+  },
+});
+await events.install({ waitUntil: (p) => p });
+assert.equal(reused.size, existing.length);
+assert(downloads.every((v) => !v.startsWith("assets/")));
+assert(downloads.includes("index.html"));
+console.log(
+  "Reused",
+  reused.size,
+  "unchanged assets. Audio metadata checked:",
+  Object.keys(media).length,
+);

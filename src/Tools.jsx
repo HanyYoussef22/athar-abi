@@ -1,3 +1,4 @@
+import media from "./media.json";
 import { S, E, R, get, save, useSaved } from "./shared";
 const num = (n) => n.toLocaleString("ar-EG");
 export function Clock({ notify }) {
@@ -213,30 +214,7 @@ export function Settings({ night, N, font, F, senior, Senior, close }) {
   );
 }
 export function Wave({ url, pos, dur, voice }) {
-  const [peaks, P] = S([]);
-  E(() => {
-    let abort = new AbortController();
-    P([]);
-    if (location.protocol !== "file:")
-      fetch(url, { signal: abort.signal })
-        .then((r) => r.arrayBuffer())
-        .then((b) => new OfflineAudioContext(1, 1, 16000).decodeAudioData(b))
-        .then((buffer) => {
-          const a = buffer.getChannelData(0),
-            n = Math.floor(a.length / 70);
-          if (!abort.signal.aborted)
-            P(
-              Array.from({ length: 70 }, (_, i) => {
-                let peak = 0;
-                for (let k = i * n; k < (i + 1) * n; k += 5)
-                  peak = Math.max(peak, Math.abs(a[k]));
-                return Math.max(3, Math.sqrt(peak) * 100);
-              }),
-            );
-        })
-        .catch(() => {});
-    return () => abort.abort();
-  }, [url]);
+  const peaks = media[url.split("/").pop().split("?")[0]]?.[1] || [];
   return peaks.length ? (
     <div className="wave" dir="ltr">
       {peaks.map((v, i) => (
