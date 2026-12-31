@@ -20,6 +20,14 @@ const index = simple.map((x, i) =>
 const ref = (v) => names[v[0] - 1] + " " + num(v[1]);
 const modes = ["السور", "الأجزاء", "الأحزاب", "العلامات"];
 function lookup(q) {
+  if (q === "الكرسي" || q === "ايه الكرسي") q = "2:255";
+  const group = q.match(/^(?:ال)?(جزء|حزب)\s*(\d+)$/);
+  if (group) {
+    const n = Number(group[2]);
+    return [group[1] === "جزء" ? starts[3][n] : starts[4][4 * n - 3]].filter(
+      Boolean,
+    );
+  }
   let pair = q.match(/^(\d+)\s*[:/\-]\s*(\d+)$/);
   if (pair) return verses.filter((v) => v[0] == pair[1] && v[1] == pair[2]);
   let named = q.match(/^(.+?)\s+(?:الايه |ايه )?(\d+)$/);
@@ -91,6 +99,7 @@ export default function Quran({ pause, copy }) {
       .replace(/^سوره /, "")
       .replace(/^صفحه /, "");
   const [theme, Theme] = useSaved("paperTheme", "normal"),
+    [speed, Speed] = useSaved("quranSpeed", 1),
     [labels, Labels] = useSaved("bookmarkLabels", {}),
     [scan, Scan] = useSaved("facsimile", false),
     [loaded, Loaded] = S(0),
@@ -103,7 +112,14 @@ export default function Quran({ pause, copy }) {
     [end, End] = S(0);
   E(() => Explain(false), [sel, tools]);
   E(() => End(0), [p]);
-  const matches = q ? lookup(q) : [];
+  const pageOnly = /^(?:ال)?صفحه\s+\d+$/.test(clean(term));
+  const matches = q && !pageOnly ? lookup(q) : [];
+  function restoreSpot() {
+    const el = spot.id && document.getElementById(spot.id);
+    if (el && spot.width && spot.width !== innerWidth)
+      el.scrollIntoView({ block: "center" });
+    else window.scrollTo(0, spot.offset);
+  }
 
   E(() => {
     if (!reading) {
@@ -115,8 +131,7 @@ export default function Quran({ pause, copy }) {
       return;
     }
     pause();
-    if (initialRead.current && spot?.page === p)
-      window.scrollTo(0, spot.offset);
+    if (initialRead.current && spot?.page === p) restoreSpot();
     initialRead.current = false;
     save("openAt", 0);
     save("mushaf", p);
@@ -128,7 +143,12 @@ export default function Quran({ pause, copy }) {
       ).find((el) => el.getBoundingClientRect().bottom > 60);
       if (!el && picture) save("readSpot", { page: p, offset: 0 });
       else if (el)
-        save("readSpot", { page: p, id: el.id, offset: window.scrollY });
+        save("readSpot", {
+          page: p,
+          id: el.id,
+          width: innerWidth,
+          offset: window.scrollY,
+        });
     }
     function update() {
       clearTimeout(timer);
@@ -143,8 +163,7 @@ export default function Quran({ pause, copy }) {
   }, [reading, p]);
   const resume = () => {
     enter();
-    if (spot?.page === p)
-      requestAnimationFrame(() => window.scrollTo(0, spot.offset));
+    if (spot?.page === p) requestAnimationFrame(restoreSpot);
   };
   const last =
     spot?.page === p
@@ -189,6 +208,7 @@ export default function Quran({ pause, copy }) {
       pad(v[0]) +
       pad(v[1]) +
       ".mp3";
+    a.defaultPlaybackRate = a.playbackRate = speed;
     a.play().catch((e) => {
       if (e.name !== "AbortError") X(true);
     });
@@ -281,19 +301,23 @@ export default function Quran({ pause, copy }) {
               L(15);
             }}
             aria-label="بحث في المصحف"
-            placeholder="آية، سورة، صفحة، أو ٢:٢٥٥"
+            placeholder="سورة، آية، صفحة، جزء أو حزب"
           />
           {q ? (
             <>
               {pages[+q]?.length > 0 && (
                 <button onClick={() => go(+q)}>فتح صفحة {num(+q)}</button>
               )}
-              {starts[0][+q] && (
+              {!pageOnly && starts[0][+q] && (
                 <button onClick={() => go(starts[0][+q][2], starts[0][+q])}>
                   سورة {names[+q - 1]}
                 </button>
               )}
-              <small>{num(matches.length)} نتيجة في الآيات</small>
+              {pageOnly ? (
+                !pages[+q]?.length && <small>اختر صفحة من ١ إلى ٦٠٤</small>
+              ) : (
+                <small>{num(matches.length)} نتيجة في الآيات</small>
+              )}
               {matches.slice(0, limit).map((v) => (
                 <button key={ref(v)} onClick={() => go(v[2], v)}>
                   <b>
@@ -464,6 +488,22 @@ export default function Quran({ pause, copy }) {
           <details className="readOptions">
             <summary>خيارات القراءة</summary>
             <div className="pickers">
+              <select
+                aria-label="سرعة التلاوة"
+                value={speed}
+                onChange={(e) => {
+                  const rate = Number(e.target.value);
+                  Speed(rate);
+                  audio.current.defaultPlaybackRate =
+                    audio.current.playbackRate = rate;
+                }}
+              >
+                {[0.75, 1, 1.25, 1.5].map((rate) => (
+                  <option key={rate} value={rate}>
+                    السرعة {num(rate)}×
+                  </option>
+                ))}
+              </select>
               <select
                 aria-label="بداية التلاوة"
                 value={sel ? rows.indexOf(sel) : 0}

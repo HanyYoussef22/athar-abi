@@ -1,6 +1,6 @@
 import { clean, swipe, useReading } from "./reading";
 import { S, useSaved, get, save } from "./shared";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 const num = (x) => x.toLocaleString("ar-EG");
 const b = "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ\n";
 const t =
@@ -291,8 +291,51 @@ function Book({ tab, copy, pause, initial, leave }) {
     save("dhPos" + tab, { today, j: k });
     window.scrollTo(0, 0);
   }
+  const tap = useRef(null);
+  function count() {
+    if (v >= n) return;
+    set({ ...c, date: today, [j]: v + 1 });
+    if (v + 1 === n) {
+      if (buzz) navigator.vibrate?.(25);
+      if (auto) Advance(true);
+    }
+  }
+  const screenTap =
+    tab === 0
+      ? {
+          onPointerDown(e) {
+            tap.current =
+              e.isPrimary &&
+              e.button === 0 &&
+              !e.target.closest("button, .extraDhikr")
+                ? { x: e.clientX, y: e.clientY, j, time: Date.now() }
+                : null;
+          },
+          onPointerMove(e) {
+            const t = tap.current;
+            if (t && Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10)
+              tap.current = null;
+          },
+          onPointerCancel() {
+            tap.current = null;
+          },
+          onClick(e) {
+            const t = tap.current;
+            tap.current = null;
+            if (
+              !t ||
+              t.j !== j ||
+              Date.now() - t.time > 600 ||
+              e.target.closest("button, .extraDhikr") ||
+              window.getSelection()?.toString()
+            )
+              return;
+            count();
+          },
+        }
+      : {};
   return (
-    <section className="reader immersive quiet">
+    <section className="reader immersive quiet" {...screenTap}>
       <div className="line">
         <button onClick={leave}>→ الأذكار</button>
         <small>
@@ -366,19 +409,10 @@ function Book({ tab, copy, pause, initial, leave }) {
       <article key={j} {...swipe((d) => move(j + d))}>
         <small>{title}</small>
         <p>{x}</p>
-        <button
-          className="count"
-          disabled={v === n}
-          onClick={() => {
-            set({ ...c, date: today, [j]: v + 1 });
-            if (v + 1 === n) {
-              if (buzz) navigator.vibrate?.(25);
-              if (auto) Advance(true);
-            }
-          }}
-        >
+        <button className="count" disabled={v === n} onClick={count}>
           <span key={v}>
-            {v === n ? "✓ اكتمل" : "قرأت"}　{num(v)} من {num(n)}
+            {v === n ? "✓ اكتمل" : tab === 0 ? "المس الشاشة للعدّ" : "قرأت"}　
+            {num(v)} من {num(n)}
           </span>
         </button>
         <div className="line">
