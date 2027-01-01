@@ -27,6 +27,6 @@ fs.writeFileSync(
     fs.readFileSync("worker.js", "utf8"),
 );
 
-fs.writeFileSync("dist/version.json",JSON.stringify({release:"2.1.1",commit:process.env.GITHUB_SHA||"local",version}));
+fs.writeFileSync("dist/version.json",JSON.stringify({release:"2.1.2",commit:process.env.GITHUB_SHA||"local",version}));
 
 fs.rmSync("dist/audio/20261231_083411-2.mp3",{force:true});

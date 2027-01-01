@@ -2583,3 +2583,18 @@ body:has(dialog[open]){overflow:hidden}
 .savePanel button,.miniSheet .savePanel button{display:block;background:var(--soft);border:1px solid var(--line);color:var(--text);width:100%;white-space:normal;min-height:46px;margin:6px 0;padding:8px;border-radius:14px}
 .savePanel small{display:block;line-height:1.7}
 .installScreen details{padding:6px;border-radius:15px}
+.listenLinks,.listenGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.listenLinks button,.listenJump,.listenGrid button,.listenPanel{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:12px 6px;min-height:48px}
+.listenLinks button,.listenJump{background:var(--soft);font-weight:bold;font-size:.95rem}
+.listenJump,.listenBook audio,.listenBook select,.listenBook input[type=search]{width:100%;margin:8px 0}
+.listenPanel{padding:14px;margin-bottom:10px}
+.listenPanel label,.listenLine{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.listenPanel select{min-width:0;flex:1}
+.listenLine button{padding:8px;color:var(--text);background:var(--soft);border-radius:12px;min-height:44px}
+.listenLine button:disabled{opacity:.45}
+.listenPanel input[type=checkbox]{width:20px;height:20px;accent-color:#176051}
+.listenGrid button{text-align:right;padding-inline:12px}
+.listenGrid button[aria-pressed=true]{background:#165649;color:white}
+.listenGrid small{color:inherit;margin-left:6px}
+@media(min-width:700px){.listenGrid{grid-template-columns:repeat(3,1fr)}}
+.offlineLine{margin:10px 0;flex-wrap:wrap}.offlineLine input{width:19px;height:19px;accent-color:#165649}.offlineLine label{display:flex;gap:6px;align-items:center}

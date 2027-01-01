@@ -1,3 +1,4 @@
+import Listen from "./Listen";
 import { Downloads, StoragePanel } from "./downloads";
 import { swipe } from "./reading";
 import { notes } from "./data.json";
@@ -212,6 +213,8 @@ const routes = [
   "daily",
   "giving",
   "more",
+  "listen",
+  "prayer-audio",
 ];
 const readPage = () =>
   Math.max(0, routes.indexOf(location.hash.slice(1).split("/")[0]));
@@ -384,6 +387,7 @@ function Home({ go, toggle, playing, share, track, resume }) {
           <button onClick={() => go(1)}>التلاوات ←</button>
         </div>
       </div>
+      <div className="listenLinks"><button onClick={()=>go(10)}>أدعية أبي الصوتية</button><button onClick={()=>go(9)}>استمع للقرآن</button></div>
       <div className="dayTitle">
         <h2>
           <button className="myDayLink" onClick={() => go(6)}>
@@ -521,7 +525,7 @@ const topics = [
   ["الوفاء واللقاء", [6, 10]],
 ];
 function PrayerPage({ display, copy, share, dua, Udua }) {
-  const [audio, setAudio] = S(false),
+  const audio = location.hash === "#prayer-audio",
     [pos, move] = S(0);
   const ids = dua === -1 ? prayers.map((_, i) => i) : topics[dua][1];
   const i = ids[pos],
@@ -536,7 +540,7 @@ function PrayerPage({ display, copy, share, dua, Udua }) {
           <button
             key={name}
             aria-pressed={audio === !!k}
-            onClick={() => setAudio(!!k)}
+            onClick={() => {location.hash=k?"prayer-audio":"dua"}}
           >
             {name}
           </button>
@@ -858,13 +862,13 @@ function App() {
         <main key={page}>
           {page !== 0 && (
             <div className="line heading">
-              <h1>{page === 8 ? "المزيد" : sections[page]}</h1>
+              <h1>{page === 9 ? "استمع للقرآن" : page === 10 ? "أدعية أبي" : page === 8 ? "المزيد" : sections[page]}</h1>
               <button onClick={() => go(0)}>الرئيسية ←</button>
             </div>
           )}
           {page === 8 && (
             <>
-              <Install /><small>إصدار أثر 2.1.1</small>
+              <Install /><small>إصدار أثر 2.1.2</small>
               <StoragePanel urls={tracks.map(([id]) => src(id))} />
               <div className="extras">
                 <button onClick={() => Prefs("reminders")}>
@@ -922,7 +926,7 @@ function App() {
           )}
           {page === 1 && (
             <>
-              <small className="clipNote">
+              <button className="listenJump" onClick={()=>go(10)}>أدعية أبي الصوتية ←</button><small className="clipNote">
                 تلاوات مختارة، بعضها يبدأ أو ينتهي أثناء الآية.
               </small>
               <div className="libraryBar">
@@ -1207,6 +1211,7 @@ function App() {
               </div>
             </>
           )}
+          {page===2 && <button className="listenJump" onClick={()=>go(9)}>استمع للقرآن · اختر القارئ والسورة ←</button>}
           {[2, 4, 5, 6].includes(page) && (
             <Suspense fallback={<p>جارٍ التحميل…</p>}>
               <Sections
@@ -1216,7 +1221,8 @@ function App() {
               />
             </Suspense>
           )}
-          {page === 3 && (
+          {page === 9 && <Listen/>}
+          {(page === 3 || page === 10) && (
             <PrayerPage {...{ display, copy, share, dua, Udua }} />
           )}
           {page === 7 && (
@@ -1294,7 +1300,7 @@ function App() {
             B(!e.currentTarget.paused);
             X(false);
             document
-              .querySelectorAll("#quranAudio, .spokenPrayer audio")
+              .querySelectorAll("#quranAudio, .spokenPrayer audio, .listenBook audio")
               .forEach((el) => el.pause());
             save("last", id);
           }}
