@@ -1,5 +1,6 @@
 import Plan from "./Plan";
-import { S, useSaved, phrases, get } from "./shared";
+import { Prayer } from "./Tools";
+import { E, save, S, useSaved, phrases, get } from "./shared";
 const num = (x) => x.toLocaleString("ar-EG");
 import { lazy } from "react";
 const Quran = lazy(() => import("./Quran"));
@@ -17,33 +18,48 @@ function Counter() {
   let x = c[n] || 0;
   const [goal, G] = useSaved("goal", 33);
   return (
-    <article className="center">
-      <h2>تسبيح ودعاء لأبي</h2>
+    <article className="center counterMain">
       <p>اللهم اغفر لأبي وارحمه، وارفع درجته في المهديين.</p>
-      <div className="choices phrases">
-        {phrases.map((s, i) => (
-          <button key={s} aria-pressed={i === n} onClick={() => set(i)}>
-            {s}
+      <button
+        className="choosePhrase"
+        onClick={() => document.getElementById("phrases").showModal()}
+      >
+        {phrases[n]} · تغيير ⌄
+      </button>
+      <dialog
+        id="phrases"
+        aria-label="اختر الذكر والهدف"
+        className="prefs miniSheet"
+      >
+        <div className="line">
+          <b>اختر الذكر</b>
+          <button onClick={(e) => e.currentTarget.closest("dialog").close()}>
+            تم
           </button>
-        ))}
-      </div>
-      <div className="indexes">
-        {[33, 100, 0].map((i) => (
-          <button key={i} aria-pressed={goal === i} onClick={() => G(i)}>
-            {i ? num(i) : "بلا حد"}
-          </button>
-        ))}
-      </div>
-      {goal > 0 && (
-        <>
-          <progress max={goal} value={x && x % goal === 0 ? goal : x % goal} />
-          <small>
-            {x && x % goal === 0
-              ? "أتممت الجولة"
-              : "المتبقي " + num(goal - (x % goal))}
-          </small>
-        </>
-      )}
+        </div>
+        <div className="choices phrases">
+          {phrases.map((s, i) => (
+            <button key={s} aria-pressed={i === n} onClick={() => set(i)}>
+              {s}
+            </button>
+          ))}
+        </div>
+        <small>هدف الجولة</small>
+        <div className="indexes">
+          {[33, 100, 0].map((i) => (
+            <button key={i} aria-pressed={goal === i} onClick={() => G(i)}>
+              {i ? num(i) : "بلا حد"}
+            </button>
+          ))}
+        </div>
+      </dialog>
+      <small>
+        {!goal
+          ? "بلا حد"
+          : x && x % goal === 0
+            ? "أتممت الجولة"
+            : "المتبقي " + num(goal - (x % goal)) + " من " + num(goal)}
+      </small>
       <button
         className="tap"
         onClick={() => {
@@ -91,34 +107,87 @@ function Counter() {
     </article>
   );
 }
+const tasks = [
+  ["دعوت لأبي", "dua"],
+  ["قرأت ما تيسّر من القرآن", "quran"],
+  ["قرأت أذكار الصباح", "azkar", 0],
+  ["استغفرت وصلّيت على النبي ﷺ", "counter"],
+  ["قرأت أذكار المساء", "azkar", 1],
+  ["قرأت أذكار النوم", "azkar", 2],
+];
 function Daily() {
-  const [done, set] = useSaved("day" + new Date().toDateString(), []);
+  const [date, setDate] = S(new Date().toDateString());
+  E(() => {
+    const refresh = () => setDate(new Date().toDateString());
+    const timer = setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   return (
-    <article>
+    <>
       <Plan />
-      <h2>أعمال اليوم</h2>
-      <b>أنجزت {num(done.length)} من ٦</b>
-      <progress value={done.length} max="6" />
-      {[
-        "دعوت لأبي",
-        "قرأت ما تيسّر من القرآن",
-        "قرأت أذكار الصباح",
-        "استغفرت وصلّيت على النبي ﷺ",
-        "قرأت أذكار المساء",
-        "قرأت أذكار النوم",
-      ].map((x, i) => (
-        <label className="task" key={x}>
-          <input
-            type="checkbox"
-            checked={done.includes(i)}
-            onChange={() =>
-              set(done.includes(i) ? done.filter((v) => v !== i) : [...done, i])
-            }
-          />
-          {x}
-        </label>
+      <Day key={date} date={date} />
+    </>
+  );
+}
+function Day({ date }) {
+  const [done, set] = useSaved("day" + date, []);
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(date);
+    d.setDate(d.getDate() + i - 6);
+    return [
+      d.toLocaleDateString("ar-EG", { weekday: "short" }),
+      i === 6 ? done.length : get("day" + d.toDateString(), []).length,
+    ];
+  });
+  return (
+    <article className="myDay">
+      <div className="line">
+        <h2>أعمال اليوم</h2>
+        <b aria-live="polite">{num(done.length)} من ٦</b>
+      </div>
+      <progress aria-label="إنجاز اليوم" value={done.length} max="6" />
+      <small>افتح العمل من اسمه، وعلّم عليه بعد الانتهاء.</small>
+      {tasks.map(([title, path, period], i) => (
+        <div className="dayRow" key={title}>
+          <label>
+            <input
+              aria-label={"إتمام " + title}
+              type="checkbox"
+              checked={done.includes(i)}
+              onChange={() =>
+                set(
+                  done.includes(i) ? done.filter((x) => x !== i) : [...done, i],
+                )
+              }
+            />
+          </label>
+          <button
+            onClick={() => {
+              if (path === "azkar") save("jumpPeriod", period);
+              location.hash = path;
+            }}
+          >
+            {title}
+            <span aria-hidden="true">←</span>
+          </button>
+        </div>
       ))}
-      <small>يُحفظ تقدمك على هذا الجهاز لكل يوم.</small>
+      <details>
+        <summary>آخر ٧ أيام</summary>
+        {week.map(([label, n], i) => (
+          <div key={label} className="dayStat">
+            <span>{i === 6 ? "اليوم" : label}</span>
+            <progress aria-label={label} max="6" value={n} />
+            <b>{num(n)} من ٦</b>
+          </div>
+        ))}
+        <small>يعرض ما سجّلته على هذا الجهاز فقط.</small>
+      </details>
+      <Prayer />
     </article>
   );
 }

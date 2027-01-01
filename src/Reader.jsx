@@ -1,3 +1,4 @@
+import { virtues } from "./virtues";
 import chapters from "./adhkar.json";
 import { clean, swipe, useReading } from "./reading";
 import { S, useSaved, get, save } from "./shared";
@@ -303,6 +304,9 @@ const books = periods.map((_, i) => {
       .map(([title, n, x, id]) => [labels[id] || title, n, x, id]),
   ];
 });
+const special = periods.length;
+periods.push("أذكار عظيمة الأجر");
+books.push(virtues);
 const list = (i) => books[i];
 const searchRows = books.flatMap((rows, t) =>
   rows.map(([title, , x, id], j) => ({
@@ -311,7 +315,7 @@ const searchRows = books.flatMap((rows, t) =>
     title,
     j,
     id,
-    search: clean([periods[t], title, x].join(" ")),
+    search: clean([periods[t], title, x, rows[j][4], rows[j][6]].join(" ")),
   })),
 );
 function Book({ tab, copy, pause, initial, leave }) {
@@ -369,7 +373,7 @@ function Book({ tab, copy, pause, initial, leave }) {
       tap.current =
         e.isPrimary &&
         e.button === 0 &&
-        !e.target.closest("button, .extraDhikr")
+        !e.target.closest("button, a, summary, .extraDhikr")
           ? { x: e.clientX, y: e.clientY, j, time: Date.now() }
           : null;
     },
@@ -388,7 +392,7 @@ function Book({ tab, copy, pause, initial, leave }) {
         !t ||
         t.j !== j ||
         Date.now() - t.time > 600 ||
-        e.target.closest("button, .extraDhikr") ||
+        e.target.closest("button, a, summary, .extraDhikr") ||
         window.getSelection()?.toString()
       )
         return;
@@ -470,6 +474,24 @@ function Book({ tab, copy, pause, initial, leave }) {
       <article key={j} {...swipe((d) => move(j + d))}>
         <small>{title}</small>
         <p>{x}</p>
+        {tab === special && (
+          <details className="reward">
+            <summary>فضل الذكر ومصدره</summary>
+            {rows[j][4]}
+            <small>
+              {n === 1
+                ? "للمتابعة فقط، ويمكنك تكرار الذكر."
+                : "العدد الوارد في الحديث · " + num(n)}
+            </small>
+            <a
+              target="_blank"
+              rel="noopener noreferrer"
+              href={"https://sunnah.com/" + rows[j][5]}
+            >
+              {rows[j][6]} ↗
+            </a>
+          </details>
+        )}
         <button className="count" disabled={v === n} onClick={count}>
           <span key={v}>
             {v === n ? "✓ اكتمل" : "المس الشاشة للعدّ"}　{num(v)} من {num(n)}
@@ -589,7 +611,7 @@ export default function Dhikr({ copy, pause }) {
             <button key={t + "-" + j} onClick={() => open(t, j)}>
               {title}
               <small>
-                {period} · {num(id)}
+                {period} · {id == null ? list(t)[j][6] : num(id)}
               </small>
               <span>{list(t)[j][2].slice(0, 68)}…</span>
             </button>
@@ -598,55 +620,65 @@ export default function Dhikr({ copy, pause }) {
         </div>
       ) : (
         <div className="dhGrid">
-          {periods.slice(0, all ? periods.length : 8).map((name, t) => {
-            const rows = list(t),
-              counts = get("azkar" + t, {}),
-              c = counts.date === date ? counts : {},
-              done = rows.filter(([, n], i) => c[i] === n).length,
-              pos = get("dhPos" + t, {}),
-              j =
-                pos.today === date && rows[pos.j] && c[pos.j] !== rows[pos.j][1]
-                  ? pos.j
-                  : Math.max(
-                      0,
-                      rows.findIndex(([, n], i) => c[i] !== n),
-                    );
-            return (
-              <button
-                key={name}
-                className="periodCard"
-                onClick={() => open(t, j)}
-              >
-                <span className="orb">
-                  {["☀", "☾", "✧", "۞", "☼", "↗", "◇", "⌂"][t] || num(t + 1)}
-                </span>
-                <span>
-                  <b>
-                    {t < 5 ? "أذكار " : ""}
-                    {name}
-                  </b>
-                  <small>
-                    {done === rows.length
-                      ? "اكتملت اليوم"
-                      : done
-                        ? "أتممت " + num(done) + " من " + num(rows.length)
-                        : num(rows.length) +
-                          " " +
-                          (rows.length === 1
-                            ? "ذكر"
-                            : rows.length <= 10
-                              ? "أذكار"
-                              : "ذكرًا")}
-                  </small>
-                </span>
-                <progress
-                  aria-label={"تقدم " + name}
-                  max={rows.length}
-                  value={done}
-                />
-              </button>
-            );
-          })}
+          {[0, 1, special, ...periods.slice(2, special).map((_, i) => i + 2)]
+            .slice(0, all ? periods.length : 9)
+            .map((t) => {
+              const name = periods[t];
+              const rows = list(t),
+                counts = get("azkar" + t, {}),
+                c = counts.date === date ? counts : {},
+                done = rows.filter(([, n], i) => c[i] === n).length,
+                pos = get("dhPos" + t, {}),
+                j =
+                  pos.today === date &&
+                  rows[pos.j] &&
+                  c[pos.j] !== rows[pos.j][1]
+                    ? pos.j
+                    : Math.max(
+                        0,
+                        rows.findIndex(([, n], i) => c[i] !== n),
+                      );
+              return (
+                <button
+                  key={name}
+                  className={
+                    t === special ? "periodCard rewardTile" : "periodCard"
+                  }
+                  onClick={() => open(t, j)}
+                >
+                  <span className="orb">
+                    {t === special
+                      ? "✧"
+                      : ["☀", "☾", "✧", "۞", "☼", "↗", "◇", "⌂"][t] ||
+                        num(t + 1)}
+                  </span>
+                  <span>
+                    <b>
+                      {t < 5 ? "أذكار " : ""}
+                      {name}
+                    </b>
+                    <small>
+                      {done === rows.length
+                        ? "اكتملت اليوم"
+                        : done
+                          ? "أتممت " + num(done) + " من " + num(rows.length)
+                          : num(rows.length) +
+                            " " +
+                            (rows.length === 1
+                              ? "ذكر"
+                              : rows.length <= 10
+                                ? "أذكار"
+                                : "ذكرًا")}
+                    </small>
+                  </span>
+                  <progress
+                    aria-label={"تقدم " + name}
+                    max={rows.length}
+                    value={done}
+                  />
+                </button>
+              );
+            })}
         </div>
       )}
       {!query && !liked && (

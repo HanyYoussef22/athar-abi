@@ -2481,3 +2481,105 @@ body:has(.installScreen){padding:0}
 .dhGrid .periodCard small{font-size:.79rem}
 .homePage .hero p{max-width:76%;font-size:.94rem}
 }
+.scripture .readerBar{position:fixed;top:0;left:50%;transform:translateX(-50%);width:min(100%,740px);padding:calc(5px + env(safe-area-inset-top)) 8px 5px;background:var(--card);border-bottom:1px solid var(--line);z-index:81;gap:3px;justify-content:space-between;margin:0}
+.scripture .readerBar button{font-size:.92rem;padding:4px 8px;min-height:44px;border:none;background:transparent;color:var(--text)}
+.scripture .readerBar button[aria-pressed=true]{background:var(--soft)}
+.scripture:has(.readerBar) .paper{padding-top:calc(64px + env(safe-area-inset-top))}
+.scripture .overlay{max-height:min(68dvh,calc(100dvh - 85px - env(safe-area-inset-top)))}
+.overlay .verseTools{width:100%;justify-content:space-between;align-items:center}
+.reminders,.reminders label{display:grid;gap:8px;min-width:0}
+.reminders :is(input,select,button){width:100%;min-width:0;min-height:44px;font-size:1rem;border-radius:14px;overflow-wrap:anywhere;white-space:normal}
+.reminders .line button:last-child{width:auto;flex-shrink:0}
+.reminders small:empty{display:none}
+.scripture:has(.overlay) .ayat [aria-pressed=true]{scroll-margin-block:70px calc(var(--sheet-size,260px) + 16px)}
+.myDay .dayRow,.dayStat,.myDay .dayRow button,.myDay .dayRow label,.prayerActions{display:flex;align-items:center;gap:6px}
+.myDay .dayRow{border-bottom:1px solid var(--line)}
+.myDay .dayRow label{justify-content:center;width:44px;min-height:52px;cursor:pointer}
+.myDay input{width:23px;height:23px;accent-color:var(--accent)}
+.myDay .dayRow button,.dayTitle .myDayLink{background:none;color:var(--text);border:0;min-height:44px;padding:3px;text-align:right}
+.myDay .dayRow button{flex:1;justify-content:space-between}
+.myDay .dayRow:has(:checked){background:var(--soft);border-radius:12px}
+.dayTitle .myDayLink{font-size:1.06rem;font-weight:bold}
+.dayStat{display:grid;grid-template-columns:5em 1fr 4em;gap:6px;margin-block:8px;font-size:.9rem}
+.dayStat progress{width:100%;min-width:0;margin:0}
+.myDay summary{padding:12px 0;cursor:pointer;font-weight:bold}
+.homeEnd,.homePage aside .line{flex-wrap:wrap}
+#quickPrefs select{max-width:58%;min-height:44px}
+.dhGrid .rewardTile{grid-column:1/-1;background:var(--soft);border:1px solid var(--line)}
+.reader .reward{font:1rem/1.85 Tahoma,Arial,sans-serif;max-width:38rem;margin:8px auto 16px;background:var(--soft);padding:12px 16px;border-radius:18px;text-align:start;color:var(--text)}
+.reader .reward small,.reader .reward b{display:block;color:var(--text)}
+.reader .reward a{display:inline-flex;align-items:center;min-height:44px;color:var(--text);text-decoration:underline;margin:0}
+
+/* Focused mobile reading and listening */
+:focus-visible{outline:3px solid #c18a32;outline-offset:3px}
+.homePage .hero{min-height:0;padding-block:17px}
+.homePage .hero p{margin-bottom:12px}
+.homePage .dayTitle{margin:9px 0 4px}
+.homePage .homeShortcuts{padding-block:5px}
+.homePage .continueGrid button:first-child{border-color:color-mix(in srgb,var(--text) 28%,var(--card))}
+.homePage aside{border-inline-start:3px solid #d4ae64}
+.trackList .row .dots{font-size:1.5rem;width:44px;height:46px;background:none;border:0;color:var(--dim);padding:0}
+.trackList .row .song{flex:1}
+.trackList .row .song small{line-height:1.6}
+.trackList .album summary{min-height:54px}
+.clipNote{line-height:1.65}
+dialog.prefs.miniSheet{max-width:480px;width:calc(100% - 20px);height:auto;max-height:82dvh;margin:auto;padding:18px;border-radius:24px;background:var(--card);color:var(--text);text-align:right}
+.miniSheet::backdrop{background:rgb(3 29 24/.5)}
+.miniSheet form>button,.trackList .miniSheet :is(.saveAudio,.linkTrack){display:flex;align-items:center;justify-content:center;gap:10px;color:var(--text);border:1px solid var(--line);background:var(--soft);border-radius:14px;width:100%;height:auto;min-height:48px;font-size:1rem;margin:10px 0}
+.miniSheet .group{display:flex;gap:6px;flex-wrap:wrap}
+.miniSheet .group button{flex:1}
+@media(max-width:600px){dialog.prefs.miniSheet{margin:auto auto 8px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}}
+.prayerPage{max-width:650px;margin:auto}
+.switcher{display:flex;gap:5px;padding:5px;background:var(--soft);border-radius:17px;margin-bottom:14px}
+.switcher button{flex:1;background:none;border:none;border-radius:12px;color:var(--dim);min-height:45px;padding:6px}
+.switcher button[aria-pressed=true]{background:var(--card);color:var(--text);box-shadow:0 2px 6px #082e2312}
+.prayerPage .dualist{width:100%;margin:0;min-height:48px}
+.prayerLeaf{padding:18px 14px;margin-top:14px;touch-action:pan-y pinch-zoom}
+.prayerLeaf p{font:1.52rem/2 Amiri,serif;text-align:center;padding:15px 4px;min-height:24dvh;display:grid;place-items:center}
+.prayerLeaf .line{flex-wrap:wrap;gap:4px}
+.prayerLeaf .line button{padding:6px;min-height:44px;font-size:.9rem;flex:1}
+.prayerLeaf .line button.solid{flex:1.5}
+.prayerLeaf .line button:not(.solid){background:none;border:0}
+.prayerLeaf b{color:var(--accent)}
+.recordPicker{border:1px solid var(--line);overflow:hidden;border-radius:18px}
+.recordPicker button{display:flex;text-align:start;align-items:center;gap:10px;background:var(--card);color:var(--text);width:100%;padding:12px;border:0;border-radius:0;min-height:52px}
+.recordPicker button+button{border-top:1px solid var(--line)}
+.recordPicker button[aria-pressed=true]{background:var(--soft);color:var(--text)}
+.recordPicker span{flex:1}
+.recordPicker bdi{font-size:.85rem;color:var(--dim)}
+.recordPicker svg{width:20px;flex-shrink:0}
+.prayerPage .spokenPrayer{margin-top:12px}
+.counterMain .choosePhrase{width:100%;display:block;margin:12px auto;background:var(--soft);color:var(--text);min-height:48px}
+.counterMain .tap{width:min(59vw,240px);height:min(59vw,240px);margin:20px auto;aspect-ratio:1}
+.counterMain p{margin-top:0}
+.dhGrid .rewardTile{background:linear-gradient(110deg,#d6ab5229,var(--card));border-color:#c39b565e}
+.rewardTile .orb{color:var(--accent);background:#d6ab5220}
+.reader .reward summary{font-weight:bold;cursor:pointer;min-height:36px}
+.reader .reward{padding-block:8px}
+.scripture .overlay .listen>.solid{width:100%;min-height:42px}
+.scripture .overlay .listen{gap:3px;padding:4px 0}
+.overlay .readOptions summary{text-align:center;font-size:.94rem}
+@media(prefers-reduced-motion:no-preference){
+ .prayerLeaf,.miniSheet[open]{animation:gentleIn .19s ease-out}
+ @keyframes gentleIn{from{opacity:.3;transform:translateY(8px)}}
+}
+dialog.prefs.miniSheet{height:fit-content}
+.trackList .miniSheet a.saveAudio{flex-direction:row}
+.miniSheet[open] .line{flex-wrap:wrap}
+body:has(dialog[open]){overflow:hidden}
+.memory p{font-size:1.24rem;line-height:1.95;margin-block:14px}
+.memory h2,.plan h2,.myDay h2{margin-block:4px 10px}
+.plan p{font-size:1.18rem;margin-block:12px}
+.plan label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.plan label select{flex:1;min-width:0}
+.shelf .stats{margin:8px auto}
+.dhGrid .periodCard.rewardTile{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px}
+.rewardTile progress{grid-column:1/-1}
+.counterMain .tap{font-size:clamp(2.8rem,10vw,4rem);font-variant-numeric:tabular-nums}
+.counterMain .tap small{font-size:1rem;padding-inline:10px}
+@media(max-width:380px){.prayerLeaf{padding-inline:9px}.prayerLeaf .line button{font-size:.84rem}.dayTitle{flex-wrap:wrap}}
+.savePanel{width:100%;margin:10px 0;display:block;min-width:0;overflow-wrap:anywhere}
+.savePanel summary,.installScreen summary{cursor:pointer;padding:10px;font-weight:bold}
+.savePanel button,.miniSheet .savePanel button{display:block;background:var(--soft);border:1px solid var(--line);color:var(--text);width:100%;white-space:normal;min-height:46px;margin:6px 0;padding:8px;border-radius:14px}
+.savePanel small{display:block;line-height:1.7}
+.installScreen details{padding:6px;border-radius:15px}

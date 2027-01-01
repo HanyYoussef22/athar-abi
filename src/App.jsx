@@ -1,8 +1,6 @@
+import { Downloads, StoragePanel } from "./downloads";
+import { swipe } from "./reading";
 import { notes } from "./data.json";
-import media from "./media.json";
-const bytesFor = (url) => media[url.split("/").pop().split("?")[0]]?.[0] || 0;
-const sizeOf = (bytes) =>
-  (bytes / 1e6).toLocaleString("ar-EG", { maximumFractionDigits: 2 }) + " م.ب";
 import { Clock, Settings, Wave } from "./Tools";
 import { Memory, Install, AppEntry, siteURL, card } from "./Memory";
 
@@ -97,9 +95,7 @@ const label = (id) =>
   " · " +
   (notes[id] || "مقطع " + num(+id.split("-")[1]));
 const recitationTitle = (name, key) =>
-  key === "20261231_083411-2"
-    ? "أواخر سورة الفاتحة"
-    : ["الفاتحة", "الإخلاص", "العصر"].includes(name)
+  ["الفاتحة", "الإخلاص", "العصر"].includes(name)
       ? "سورة " + name
       : "آيات من سورة " + name;
 const filename = ([id, title]) =>
@@ -116,7 +112,7 @@ const src = (id) =>
   import.meta.env.BASE_URL +
   "audio/" +
   id +
-  (id === "20251003_202628-3" ? ".mp3?v=5" : ".mp3?v=4");
+  (id.startsWith("20251003_202628-") ? ".mp3?v=6" : ".mp3?v=4");
 function Garden() {
   return (
     <svg
@@ -220,68 +216,20 @@ const routes = [
 const readPage = () =>
   Math.max(0, routes.indexOf(location.hash.slice(1).split("/")[0]));
 const linked = () => tracks.find((t) => location.hash === "#audio/" + t[0]);
-function RecordingTools({ src, display }) {
-  const [state, setState] = S("check");
-  const supported =
-    window.isSecureContext &&
-    "caches" in window &&
-    !!navigator.serviceWorker?.controller;
+function FeaturedAudio({ display }) {
+  const [selected, choose] = S("duaa");
+  const panel = R(null),
+    requested = R(false);
+  const [speaking, speak] = S(false);
   E(() => {
-    if (!supported) return;
-    let live = true;
-    caches
-      .open("athar-recordings-v1")
-      .then((c) => c.match(src))
-      .then((r) => {
-        if (live) setState(r ? "saved" : "empty");
-      })
-      .catch(() => {
-        if (live) setState("empty");
-      });
-    return () => {
-      live = false;
-    };
-  }, [src, supported]);
-  if (!supported) return null;
-  return (
-    <button
-      className="offlineRecording"
-      disabled={state === "check" || state === "busy"}
-      aria-pressed={state === "saved"}
-      onClick={async () => {
-        const saved = state === "saved";
-        if (saved && !confirm("حذف النسخة المحفوظة للاستماع بدون إنترنت؟"))
-          return;
-        setState("busy");
-        try {
-          const cache = await caches.open("athar-recordings-v1");
-          if (saved) await cache.delete(src);
-          else {
-            const response = await fetch(src);
-            if (
-              response.status !== 200 ||
-              response.headers.get("content-type")?.includes("text/html")
-            )
-              throw Error();
-            await cache.put(src, response);
-          }
-          setState(saved ? "empty" : "saved");
-        } catch {
-          setState(saved ? "saved" : "empty");
-          display("تعذّر تعديل النسخة المحفوظة. راجع الاتصال ومساحة الهاتف.");
-        }
-      }}
-    >
-      {state === "saved"
-        ? "✓ محفوظ بدون إنترنت"
-        : state === "busy"
-          ? "جارٍ التنفيذ…"
-          : "حفظ بدون إنترنت · " + sizeOf(bytesFor(src))}
-    </button>
-  );
-}
-function FeaturedAudio({ prayerOnly, display, extra = false }) {
-  const panel = R(null);
+    if (requested.current) {
+      requested.current = false;
+      panel.current
+        .querySelector("audio")
+        ?.play()
+        .catch(() => display("اضغط تشغيل في مشغل الصوت"));
+    }
+  }, [selected]);
   E(() => {
     const players = panel.current.querySelectorAll("audio");
     const remember = () =>
@@ -294,82 +242,107 @@ function FeaturedAudio({ prayerOnly, display, extra = false }) {
       window.removeEventListener("pagehide", remember);
       remember();
     };
-  }, []);
-  const items = extra
-    ? [
-        ["ibrahim", "سورة إبراهيم · الآيتان ٤٠ و٤١", "0:27"],
-        ["imran", "سورة آل عمران · جزء من الآية ١٥٢", "0:12"],
-        ["fajr", "مقطع من أذان الفجر", "1:09"],
-      ]
-    : [
-        ["full-recording", "التسجيل الكامل", "12:20"],
-        ["duaa", "دعاء بعد الركوع", "4:46"],
-        ["qunut", "دعاء القنوت", "3:25"],
-        ["prayer-long", "دعاء جماعي", "7:33"],
-      ];
+  }, [selected]);
+  const items = [
+    ["ibrahim", "سورة إبراهيم · الآيتان ٤٠ و٤١", "0:27"],
+    ["imran", "سورة آل عمران · جزء من الآية ١٥٢", "0:12"],
+    ["fajr", "مقطع من أذان الفجر", "1:09"],
+    ["duaa", "دعاء بعد الركوع", "4:46"],
+    ["qunut", "دعاء القنوت", "3:25"],
+    ["prayer-long", "دعاء جماعي", "7:33"],
+  ];
   return (
-    <article className="spokenPrayer" ref={panel}>
-      {items
-        .slice(prayerOnly ? 1 : 0, extra || prayerOnly ? undefined : 2)
-        .map(([file, title, time]) => {
-          const src = import.meta.env.BASE_URL + "audio/" + file + ".m4a";
-          return (
-            <div key={file}>
-              <div className="line">
-                <b>
-                  {title} · <bdi>{time}</bdi>
-                </b>
-                <a
-                  href={src}
-                  download={title + ".m4a"}
-                  aria-label={"تحميل " + title}
-                >
-                  <I n={13} /> تحميل
-                </a>
-              </div>
-              <audio
-                aria-label={title}
-                data-file={file}
-                onLoadedMetadata={(e) => {
-                  const a = e.currentTarget,
-                    at = get("position." + file, 0);
-                  if (at > 4 && at < a.duration - 4) a.currentTime = at;
-                }}
-                onTimeUpdate={(e) => {
-                  const a = e.currentTarget,
-                    sec = Math.floor(a.currentTime);
-                  if (
-                    sec > 0 &&
-                    sec % 5 === 0 &&
-                    a.dataset.last !== String(sec)
-                  ) {
-                    a.dataset.last = String(sec);
-                    save("position." + file, sec);
+    <>
+      <div className="recordPicker">
+        {[...items.slice(3), ...items.slice(0, 3)].map(
+          ([id, name, duration]) => (
+            <button
+              key={id}
+              aria-pressed={selected === id}
+              onClick={() => {
+                if (selected !== id) {
+                  requested.current = true;
+                  speak(false);
+                  choose(id);
+                  return;
+                }
+                const a = panel.current.querySelector("audio");
+                if (a.paused) a.play().catch(() => display("تعذّر التشغيل"));
+                else a.pause();
+              }}
+            >
+              <I n={selected === id && speaking ? 9 : 8} />
+              <span>{name}</span>
+              <bdi>{duration}</bdi>
+            </button>
+          ),
+        )}
+      </div>
+      <article className="spokenPrayer" ref={panel}>
+        {items
+          .filter(([id]) => id === selected)
+          .map(([file, title, time]) => {
+            const src = import.meta.env.BASE_URL + "audio/" + file + ".m4a";
+            return (
+              <div key={file}>
+                <div className="line">
+                  <b>
+                    {title} · <bdi>{time}</bdi>
+                  </b>
+                  <a
+                    href={src}
+                    download={title + ".m4a"}
+                    aria-label={"تحميل " + title}
+                  >
+                    <I n={13} /> تحميل
+                  </a>
+                </div>
+                <audio
+                  aria-label={title}
+                  data-file={file}
+                  onPlaying={() => speak(true)}
+                  onPauseCapture={() => speak(false)}
+                  onLoadedMetadata={(e) => {
+                    const a = e.currentTarget,
+                      at = get("position." + file, 0);
+                    if (at > 4 && at < a.duration - 4) a.currentTime = at;
+                  }}
+                  onTimeUpdate={(e) => {
+                    const a = e.currentTarget,
+                      sec = Math.floor(a.currentTime);
+                    if (
+                      sec > 0 &&
+                      sec % 5 === 0 &&
+                      a.dataset.last !== String(sec)
+                    ) {
+                      a.dataset.last = String(sec);
+                      save("position." + file, sec);
+                    }
+                  }}
+                  onPause={(e) =>
+                    save("position." + file, e.currentTarget.currentTime)
                   }
-                }}
-                onPause={(e) =>
-                  save("position." + file, e.currentTarget.currentTime)
-                }
-                onEnded={() => save("position." + file, 0)}
-                controls
-                preload="none"
-                src={src}
-                onPlay={(e) =>
-                  document.querySelectorAll("audio").forEach((el) => {
-                    if (el !== e.currentTarget) el.pause();
-                  })
-                }
-                onError={() =>
-                  display(
-                    "تعذّر تشغيل " + title + "، تحقّق من الاتصال بالإنترنت.",
-                  )
-                }
-              />
-              <RecordingTools src={src} display={display} />
-            </div>
-          );
-        })}
-    </article>
+                  onEnded={() => save("position." + file, 0)}
+                  controls
+                  preload="none"
+                  src={src}
+                  onPlay={(e) =>
+                    document.querySelectorAll("audio").forEach((el) => {
+                      if (el !== e.currentTarget) el.pause();
+                    })
+                  }
+                  onError={() =>
+                    display(
+                      "تعذّر تشغيل " + title + "، تحقّق من الاتصال بالإنترنت.",
+                    )
+                  }
+                />
+                <Downloads urls={[src]} single />
+              </div>
+            );
+          })}
+      </article>
+    </>
   );
 }
 function Home({ go, toggle, playing, share, track, resume }) {
@@ -380,13 +353,22 @@ function Home({ go, toggle, playing, share, track, resume }) {
     spot?.page === p
       ? names[Number(spot.id?.split("-")[0].slice(1)) - 1]
       : null;
-  const now = new Date(),
-    prayer =
-      prayers[
-        Math.floor(
-          (now.getTime() - now.getTimezoneOffset() * 60000) / 86400000,
-        ) % prayers.length
-      ];
+  const [now, tick] = S(() => new Date());
+  E(() => {
+    const refresh = () => tick(new Date());
+    const timer = setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+  const [quick, pick] = useSaved("homeQuick", [4, 5, 3]);
+  const prayer =
+    prayers[
+      Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000) %
+        prayers.length
+    ];
   return (
     <section className="homePage">
       <div className="hero">
@@ -403,7 +385,11 @@ function Home({ go, toggle, playing, share, track, resume }) {
         </div>
       </div>
       <div className="dayTitle">
-        <h2>ورد اليوم</h2>
+        <h2>
+          <button className="myDayLink" onClick={() => go(6)}>
+            يومي · {num(get("day" + now.toDateString(), []).length)} من ٦ ←
+          </button>
+        </h2>
         <small>
           {now.toLocaleDateString("ar-EG-u-ca-islamic-umalqura", {
             weekday: "short",
@@ -446,43 +432,84 @@ function Home({ go, toggle, playing, share, track, resume }) {
         </button>
       </div>
       <div className="homeShortcuts">
-        {[
-          [
-            4,
-            now.getHours() < 12
-              ? "أذكار الصباح"
-              : now.getHours() < 20
-                ? "أذكار المساء"
-                : "أذكار النوم",
-          ],
-          [5, "السبحة"],
-          [3, "أدعية لأبي"],
-        ].map(([i, name]) => (
-          <button
-            key={i}
-            onClick={() => {
-              if (i === 4)
-                save(
-                  "jumpPeriod",
-                  now.getHours() < 12 ? 0 : now.getHours() < 20 ? 1 : 2,
-                );
-              go(i);
-            }}
-          >
-            <I n={i} />
-            {name}
-          </button>
-        ))}
+        {quick
+          .map((i) => [
+            i,
+            i === 4
+              ? now.getHours() < 12
+                ? "أذكار الصباح"
+                : now.getHours() < 20
+                  ? "أذكار المساء"
+                  : "أذكار النوم"
+              : sections[i],
+          ])
+          .map(([i, name]) => (
+            <button
+              key={i}
+              onClick={() => {
+                if (i === 4)
+                  save(
+                    "jumpPeriod",
+                    now.getHours() < 12 ? 0 : now.getHours() < 20 ? 1 : 2,
+                  );
+                go(i);
+              }}
+            >
+              <I n={i} />
+              {name}
+            </button>
+          ))}
       </div>
       <aside>
         <div className="line">
           <b>✧ دعاء اليوم</b>
-          <button onClick={() => share(prayer)}>مشاركة</button>
+          <div className="prayerActions">
+            <button onClick={() => share(prayer)}>مشاركة</button>
+            <button onClick={() => card(prayer)}>بطاقة</button>
+          </div>
         </div>
         <p>{prayer}</p>
       </aside>
       <div className="homeEnd">
         <button onClick={() => go(7)}>في ذكرى أبي ←</button>
+        <button
+          onClick={() => document.getElementById("quickPrefs").showModal()}
+        >
+          تخصيص الاختصارات
+        </button>
+        <dialog id="quickPrefs" className="prefs">
+          <div className="line">
+            <h2>اختصاراتي</h2>
+            <button onClick={(e) => e.currentTarget.closest("dialog").close()}>
+              تم
+            </button>
+          </div>
+          {quick.map((id, k) => (
+            <label key={k} className="line">
+              الاختصار {num(k + 1)}
+              <select
+                value={id}
+                onChange={(e) => {
+                  const copy = [...quick],
+                    v = +e.target.value,
+                    j = copy.indexOf(v);
+                  if (j !== -1) copy[j] = id;
+                  copy[k] = v;
+                  pick(copy);
+                }}
+              >
+                {[1, 2, 3, 4, 5, 6, 7].map((v) => (
+                  <option key={v} value={v}>
+                    {sections[v]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+          <button onClick={() => pick([4, 5, 3])}>
+            استعادة الترتيب الأصلي
+          </button>
+        </dialog>
       </div>
     </section>
   );
@@ -493,14 +520,103 @@ const topics = [
   ["القرآن والإحسان", [2, 5, 9, 11]],
   ["الوفاء واللقاء", [6, 10]],
 ];
+function PrayerPage({ display, copy, share, dua, Udua }) {
+  const [audio, setAudio] = S(false),
+    [pos, move] = S(0);
+  const ids = dua === -1 ? prayers.map((_, i) => i) : topics[dua][1];
+  const i = ids[pos],
+    x = prayers[i];
+  function step(d) {
+    move((v) => (v + d + ids.length) % ids.length);
+  }
+  return (
+    <section className="prayerPage">
+      <div className="switcher">
+        {["أدعية مكتوبة", "تسجيلات صوتية"].map((name, k) => (
+          <button
+            key={name}
+            aria-pressed={audio === !!k}
+            onClick={() => setAudio(!!k)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {audio ? (
+        <FeaturedAudio display={display} />
+      ) : (
+        <>
+          <select
+            className="dualist"
+            value={dua}
+            aria-label="موضوع الدعاء"
+            onChange={(e) => {
+              Udua(+e.target.value);
+              move(0);
+            }}
+          >
+            <option value={-1}>كل الأدعية</option>
+            {topics.map(([name], k) => (
+              <option key={name} value={k}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <article key={i} className="prayerLeaf" {...swipe(step)}>
+            <div className="line">
+              <b>{captions[i]}</b>
+              <small>
+                {num(pos + 1)} من {num(ids.length)}
+              </small>
+            </div>
+            <p>{x}</p>
+            <div className="line">
+              <button onClick={() => step(-1)}>→ السابق</button>
+              <button
+                className="solid"
+                onClick={() =>
+                  document.getElementById("prayerMenu").showModal()
+                }
+              >
+                مشاركة ونسخ
+              </button>
+              <button onClick={() => step(1)}>التالي ←</button>
+            </div>
+          </article>
+          <dialog
+            className="prefs miniSheet"
+            id="prayerMenu"
+            aria-label="خيارات الدعاء"
+          >
+            <form method="dialog">
+              <div className="line">
+                <b>خيارات الدعاء</b>
+                <button>إغلاق</button>
+              </div>
+              <button onClick={() => share(x)}>مشاركة الدعاء</button>
+              <button onClick={() => copy(x)}>نسخ الدعاء</button>
+              <small>بطاقة مصوّرة</small>
+              <div className="group">
+                {["زمردي", "كحلي", "ورقي"].map((label, k) => (
+                  <button key={label} onClick={() => card(x, k)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </form>
+          </dialog>
+        </>
+      )}
+    </section>
+  );
+}
 function App() {
   const [settings, Prefs] = S(false),
     [senior, Senior] = useSaved("large", false),
     [minutes, Sleep] = S(0),
     [lists, Lists] = useSaved("playlists", []),
     [chosen, Choose] = S(""),
-    [panel, Panel] = S(false),
-    [pending, Busy] = S(false);
+    [panel, Panel] = S(false);
   E(() => {
     if (!minutes) return;
     let id = setTimeout(() => {
@@ -544,7 +660,7 @@ function App() {
     ),
     [playing, B] = S(false),
     [dua, Udua] = S(-1),
-    [autoNext, Next] = useSaved("autoNext", !navigator.connection?.saveData),
+    [autoNext, Next] = useSaved("autoNext", true),
     [pos, T] = S(0),
     [loop, L] = S(false),
     [dur, D] = S(0),
@@ -706,6 +822,7 @@ function App() {
       <Clock notify={display} />
       {settings && (
         <Settings
+          remindersOnly={settings === "reminders"}
           {...{ night, N, font, F, senior, Senior }}
           close={() => Prefs(false)}
         />
@@ -747,8 +864,12 @@ function App() {
           )}
           {page === 8 && (
             <>
-              <Install />
+              <Install /><small>إصدار أثر 2.1.1</small>
+              <StoragePanel urls={tracks.map(([id]) => src(id))} />
               <div className="extras">
+                <button onClick={() => Prefs("reminders")}>
+                  تذكير يومي بذكر أو ورد ←
+                </button>
                 <button onClick={() => Prefs(true)}>
                   مواقيت الصلاة والقبلة والإعدادات ←
                 </button>
@@ -801,10 +922,8 @@ function App() {
           )}
           {page === 1 && (
             <>
-              <FeaturedAudio display={display} />
               <small className="clipNote">
-                معظم التسجيلات آيات من السور، وقد يبدأ المقطع أو ينتهي في أثناء
-                آية.
+                تلاوات مختارة، بعضها يبدأ أو ينتهي أثناء الآية.
               </small>
               <div className="libraryBar">
                 <input
@@ -893,82 +1012,7 @@ function App() {
                         حذف القائمة
                       </button>
                     )}
-                    <button
-                      disabled={pending || !rows.length}
-                      onClick={async () => {
-                        if (location.protocol === "file:" || !window.caches)
-                          return display("استخدم النسخة المنشورة");
-                        Busy(true);
-                        try {
-                          let cache = await caches.open("athar-recordings-v1");
-                          const missing = [];
-                          for (const [x] of rows)
-                            if (!(await cache.match(src(x))))
-                              missing.push(src(x));
-                          if (!missing.length)
-                            return display(
-                              "كل التلاوات المعروضة محفوظة بالفعل",
-                            );
-                          const size = missing.reduce(
-                            (sum, url) => sum + bytesFor(url),
-                            0,
-                          );
-                          if (
-                            !confirm(
-                              "حفظ " +
-                                num(missing.length) +
-                                " من التلاوات على الجهاز؟ حجم التحميل " +
-                                sizeOf(size),
-                            )
-                          )
-                            return;
-                          for (const url of missing) await cache.add(url);
-                          display("تم حفظ التلاوات المعروضة على الجهاز");
-                        } catch {
-                          display("لم يكتمل الحفظ، راجع الاتصال والمساحة");
-                        } finally {
-                          Busy(false);
-                        }
-                      }}
-                    >
-                      {pending ? "جارٍ الحفظ…" : "حفظ للاستماع دون نت"}
-                    </button>
-                    <button
-                      disabled={pending || !rows.length}
-                      onClick={async () => {
-                        if (!window.caches || location.protocol === "file:")
-                          return display("استخدم النسخة المنشورة");
-                        Busy(true);
-                        try {
-                          const cache = await caches.open(
-                            "athar-recordings-v1",
-                          );
-                          const saved = [];
-                          for (const [x] of rows)
-                            if (await cache.match(src(x))) saved.push(src(x));
-                          if (!saved.length)
-                            return display(
-                              "لا توجد نسخ محفوظة للتلاوات المعروضة",
-                            );
-                          if (
-                            !confirm(
-                              "إزالة " +
-                                num(saved.length) +
-                                " من التلاوات المحفوظة على هذا الجهاز فقط؟ لن تتأثر المفضلة أو القوائم.",
-                            )
-                          )
-                            return;
-                          for (const url of saved) await cache.delete(url);
-                          display("تمت إزالة النسخ المحفوظة من الجهاز");
-                        } catch {
-                          display("تعذّر إتمام الإزالة");
-                        } finally {
-                          Busy(false);
-                        }
-                      }}
-                    >
-                      إزالة التنزيلات المعروضة
-                    </button>
+                    <Downloads urls={rows.map(([id]) => src(id))} />
                   </div>
                 </details>
                 <details>
@@ -1095,40 +1139,66 @@ function App() {
                           </button>
                           {heart(t[0])}
                           <button
-                            className="linkTrack"
-                            aria-label="مشاركة رابط التلاوة"
-                            onClick={async () => {
-                              let url = siteURL + "#audio/" + t[0];
-                              try {
-                                if (navigator.share)
-                                  await navigator.share({
-                                    title:
-                                      "تلاوات أبي · " +
-                                      recitationTitle(t[1], t[0]),
-                                    url,
-                                  });
-                                else await copy(url);
-                              } catch (e) {
-                                if (e.name !== "AbortError")
-                                  prompt("رابط التلاوة", url);
-                              }
-                            }}
-                          >
-                            ↗
-                          </button>
-                          <a
-                            className="saveAudio"
-                            href={src(t[0])}
-                            download={filename(t)}
-                            aria-label={
-                              "تحميل " +
-                              recitationTitle(t[1], t[0]) +
-                              " " +
-                              label(t[0])
+                            className="dots"
+                            aria-label={"خيارات " + label(t[0])}
+                            onClick={(e) =>
+                              e.currentTarget.nextElementSibling.showModal()
                             }
                           >
-                            <I n={13} />
-                          </a>
+                            ⋮
+                          </button>
+                          <dialog
+                            className="prefs miniSheet"
+                            aria-label="خيارات المقطع"
+                          >
+                            <div className="line">
+                              <b>{recitationTitle(t[1], t[0])}</b>
+                              <button
+                                onClick={(e) =>
+                                  e.currentTarget.closest("dialog").close()
+                                }
+                              >
+                                إغلاق
+                              </button>
+                            </div>
+                            <small>{label(t[0])}</small>
+                            <Downloads single urls={[src(t[0])]} />
+                            <button
+                              className="linkTrack"
+                              aria-label="مشاركة رابط التلاوة"
+                              onClick={async () => {
+                                let url = siteURL + "#audio/" + t[0];
+                                try {
+                                  if (navigator.share)
+                                    await navigator.share({
+                                      title:
+                                        "تلاوات أبي · " +
+                                        recitationTitle(t[1], t[0]),
+                                      url,
+                                    });
+                                  else await copy(url);
+                                } catch (e) {
+                                  if (e.name !== "AbortError")
+                                    prompt("رابط التلاوة", url);
+                                }
+                              }}
+                            >
+                              مشاركة الرابط
+                            </button>
+                            <a
+                              className="saveAudio"
+                              href={src(t[0])}
+                              download={filename(t)}
+                              aria-label={
+                                "تحميل " +
+                                recitationTitle(t[1], t[0]) +
+                                " " +
+                                label(t[0])
+                              }
+                            >
+                              <I n={13} /> تحميل المقطع
+                            </a>
+                          </dialog>
                         </div>
                       ))}
                     </details>
@@ -1147,49 +1217,8 @@ function App() {
             </Suspense>
           )}
           {page === 3 && (
-            <>
-              <FeaturedAudio prayerOnly display={display} />
-              <details>
-                <summary>تلاوات وأذان · تسجيلات أخرى</summary>
-                <FeaturedAudio extra display={display} />
-              </details>
-            </>
+            <PrayerPage {...{ display, copy, share, dua, Udua }} />
           )}
-          {page === 3 && (
-            <select
-              className="dualist"
-              value={dua}
-              aria-label="اختر الدعاء"
-              onChange={(e) => Udua(+e.target.value)}
-            >
-              <option value={-1}>كل الأدعية</option>
-              {topics.map(([name], i) => (
-                <option value={i} key={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          )}
-          {page === 3 &&
-            prayers.map(
-              (x, i) =>
-                (dua === -1 || topics[dua]?.[1].includes(i)) && (
-                  <article key={i}>
-                    <small>{captions[i]}</small>
-                    <p>{x}</p>
-                    <button onClick={() => share(x)}>مشاركة الدعاء</button>{" "}
-                    <button onClick={() => copy(x)}>نسخ الدعاء</button>
-                    <details className="cards">
-                      <summary>بطاقة دعاء</summary>
-                      {["زمردي", "كحلي", "ورقي"].map((label, i) => (
-                        <button key={i} onClick={() => card(x, i)}>
-                          {label}
-                        </button>
-                      ))}
-                    </details>
-                  </article>
-                ),
-            )}
           {page === 7 && (
             <>
               <Memory go={go} />
@@ -1357,8 +1386,32 @@ function App() {
     </>
   );
 }
+class StartupGuard extends React.Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <main className="center">
+        <article role="alert">
+          <h1>تعذّر فتح الصفحة</h1>
+          <p>تحقّق من الاتصال، ثم أعد المحاولة. لن تُمسح بياناتك المحفوظة.</p>
+          <button className="solid" onClick={() => location.reload()}>
+            إعادة المحاولة
+          </button>{" "}
+          <a href={import.meta.env.BASE_URL + "?home=1#home"}>الرئيسية</a>
+        </article>
+      </main>
+    ) : (
+      this.props.children
+    );
+  }
+}
 ReactDOM.createRoot(document.getElementById("root")).render(
-  <AppEntry>
-    <App />
-  </AppEntry>,
+  <StartupGuard>
+    <AppEntry>
+      <App />
+    </AppEntry>
+  </StartupGuard>,
 );

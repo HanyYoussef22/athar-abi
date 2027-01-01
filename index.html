@@ -8,7 +8,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-title" content="أثر"/><title>أثر</title>
   </head>
   <body>
-    <div id="root"><div style="height:100dvh;display:grid;place-content:center;text-align:center;background:#103e38;color:#f4d9a4;font:32px serif"><img src="./icon-192.png" width="96" height="96" alt="">أثر</div></div>
+    <div id="root"><div style="height:100dvh;display:grid;place-content:center;text-align:center;background:#103e38;color:#f4d9a4;font:32px serif"><img src="./icon-192.png" width="96" height="96" alt="">أثر<div id="retry" hidden style="font:16px/1.8 Tahoma,sans-serif;padding:16px">تأخّر فتح التطبيق. تحقّق من الاتصال وأعد المحاولة.<br><a href="" style="display:inline-block;padding:12px;color:white">إعادة المحاولة</a></div></div></div>
+    <script>setTimeout(()=>{const retry=document.getElementById("retry");if(retry)retry.hidden=false},12000)</script>
     <script type="module" src="/src/App.jsx"></script>
   </body>
 </html>

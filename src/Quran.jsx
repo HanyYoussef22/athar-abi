@@ -1,3 +1,4 @@
+import { reconstruct } from "./normalize";
 import { S, E, R, useSaved, names, get, save } from "./shared";
 import { clean, swipe, useReading } from "./reading";
 import verses from "./verses.json";
@@ -14,14 +15,8 @@ verses.forEach((v, i) => {
 let searchIndex;
 async function loadSearch() {
   if (!searchIndex) {
-    const { default: simple } = await import("./simple.json");
-    searchIndex ??= simple.map((x, i) =>
-      clean(
-        verses[i][1] === 1 && ![1, 9].includes(verses[i][0])
-          ? x.split(" ").slice(4).join(" ")
-          : x,
-      ),
-    );
+    const { default: diff } = await import("./simple-index.json");
+    searchIndex ??= reconstruct(verses, diff);
   }
   return searchIndex;
 }
@@ -87,12 +82,25 @@ function ReaderSheet({ close, children }) {
     const node = sheet.current,
       previous = document.activeElement;
     node.focus({ preventScroll: true });
-    const resize = new ResizeObserver(() =>
-      node.parentElement?.style.setProperty(
-        "--sheet-size",
-        node.offsetHeight + "px",
-      ),
-    );
+    const resize = new ResizeObserver(() => {
+      const parent = node.parentElement;
+      if (!parent) return;
+      parent.style.setProperty("--sheet-size", node.offsetHeight + "px");
+      const verse = parent.querySelector(
+        '.ayat:not([hidden]) [aria-pressed="true"]',
+      );
+      if (!verse) return;
+      const top =
+        parent.querySelector(".readerBar").getBoundingClientRect().bottom + 10;
+      const bottom = innerHeight - node.offsetHeight - 12;
+      const rect = verse.getBoundingClientRect();
+      if (rect.top < top || rect.bottom > bottom) {
+        window.scrollBy({
+          top: rect.top - top - Math.max(0, (bottom - top - rect.height) / 2),
+          behavior: "instant",
+        });
+      }
+    });
     resize.observe(node);
     return () => {
       resize.disconnect();
@@ -220,15 +228,11 @@ export default function Quran({ pause, copy }) {
       .replace(/^سوره /, "")
       .replace(/^صفحه /, "");
   const [theme, Theme] = useSaved("paperTheme", "normal"),
-    [speed, Speed] = useSaved("quranSpeed", 1),
     [labels, Labels] = useSaved("bookmarkLabels", {}),
     [scan, Scan] = useSaved("facsimile", false),
     [loaded, Loaded] = S(0),
     [failed, Failed] = S(0),
-    [continuous, Continuous] = useSaved(
-      "continuous",
-      !navigator.connection?.saveData,
-    );
+    [continuous, Continuous] = useSaved("continuous", true);
   const stats = get("visitedPages", {}),
     day = new Date().toDateString(),
     picture = scan && !practice && failed !== p;
@@ -262,6 +266,34 @@ export default function Quran({ pause, copy }) {
     [reading, q, pageOnly, index],
   );
 
+  E(() => {
+    if (!tools || err || explain) return;
+    let touchY = null;
+    const startTouch = (e) => {
+      touchY = e.touches.length === 1 ? e.touches[0].clientY : null;
+    };
+    const hide = (e) => {
+      if (
+        e.type === "touchmove" &&
+        (touchY == null ||
+          e.touches.length !== 1 ||
+          Math.abs(touchY - e.touches[0].clientY) < 20)
+      )
+        return;
+      if (!e.target.closest(".paper") || window.visualViewport?.scale > 1)
+        return;
+      if (e.type === "wheel" && Math.abs(e.deltaY) < 5) return;
+      show(false);
+    };
+    document.addEventListener("touchstart", startTouch, { passive: true });
+    document.addEventListener("wheel", hide, { passive: true });
+    document.addEventListener("touchmove", hide, { passive: true });
+    return () => {
+      document.removeEventListener("touchstart", startTouch);
+      document.removeEventListener("wheel", hide);
+      document.removeEventListener("touchmove", hide);
+    };
+  }, [tools, err, explain]);
   function restoreSpot() {
     const el = spot.id && document.getElementById(spot.id);
     if (el && spot.width && spot.width !== innerWidth)
@@ -359,7 +391,7 @@ export default function Quran({ pause, copy }) {
       pad(v[0]) +
       pad(v[1]) +
       ".mp3";
-    a.defaultPlaybackRate = a.playbackRate = speed;
+    a.defaultPlaybackRate = a.playbackRate = 1;
     a.play().catch((e) => {
       if (e.name !== "AbortError") X(true);
     });
@@ -429,11 +461,11 @@ export default function Quran({ pause, copy }) {
             </span>
           </button>
         </div>
-        <small className="tip">
-          المس الصفحة لإظهار الأدوات، واسحب يمينًا للتالية.
-        </small>
         <details className="stats">
-          <summary>نشاط القراءة</summary>
+          <summary>نشاط القراءة وطريقة التصفّح</summary>
+          <small className="tip">
+            المس الصفحة لإظهار الأدوات، واسحب يمينًا للتالية.
+          </small>
           <p>
             صفحات فتحتها اليوم:{" "}
             {num(Object.values(stats).filter((x) => x === day).length)} · إجمالي
@@ -599,13 +631,9 @@ export default function Quran({ pause, copy }) {
           </div>
         )}
       {(tools || err) && (
-        <ReaderSheet
-          close={() => {
-            show(false);
-            X(false);
-          }}
-        >
-          <div className="line qhead">
+        <>
+          {" "}
+          <div className="line readerBar">
             <button onClick={leave}>→ الفهرس</button>
             <button
               onClick={() => {
@@ -628,40 +656,81 @@ export default function Quran({ pause, copy }) {
               {marks.includes(p) ? "✓ محفوظة" : "حفظ الصفحة"}
             </button>
           </div>
-          <div className="listen">
-            <button
-              className="solid"
-              onClick={() =>
-                playing
-                  ? audio.current.pause()
-                  : sel && audio.current.getAttribute("src") && !err
-                    ? audio.current.play().catch(() => X(true))
-                    : play(sel || first)
-              }
-            >
-              {playing ? "إيقاف مؤقت" : sel ? "استمع من الآية" : "استمع للصفحة"}
-            </button>
-            <select
-              aria-label="القارئ"
-              value={reader}
-              onChange={(e) => {
-                stop();
-                D(e.target.value);
+          <ReaderSheet
+            close={() => {
+              show(false);
+              X(false);
+            }}
+          >
+            <div className="listen">
+              <button
+                className="solid"
+                onClick={() =>
+                  playing
+                    ? audio.current.pause()
+                    : sel && audio.current.getAttribute("src") && !err
+                      ? audio.current.play().catch(() => X(true))
+                      : play(sel || first)
+                }
+              >
+                {playing
+                  ? "إيقاف مؤقت"
+                  : sel
+                    ? "استمع من الآية"
+                    : "استمع للصفحة"}
+              </button>
+
+              {sel && (
+                <div className="verseTools">
+                  <b>{ref(sel)}</b>
+                  <button
+                    aria-expanded={explain}
+                    onClick={() => Explain(!explain)}
+                  >
+                    التفسير
+                  </button>
+
+                  <button onClick={() => copy(sel[5])}>نسخ</button>
+                  <button
+                    onClick={() => {
+                      stop();
+                      A(null);
+                    }}
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              )}
+              {err && (
+                <small role="alert">
+                  تعذّر تشغيل الصوت. تحقّق من الإنترنت أو غيّر القارئ.
+                </small>
+              )}
+            </div>
+            {explain && sel && <Tafsir key={ref(sel)} v={sel} />}
+            {pager}
+            <details
+              className="readOptions"
+              onToggle={(e) => {
+                if (e.currentTarget.open)
+                  e.currentTarget.scrollIntoView({ block: "nearest" });
               }}
             >
-              <option value="Alafasy_64kbps">العفاسي</option>
-              <option value="Husary_64kbps">الحصري</option>
-              <option value="Minshawy_Murattal_128kbps">المنشاوي</option>
-            </select>
-            {sel && (
-              <div className="verseTools">
-                <b>{ref(sel)}</b>
-                <button
-                  aria-expanded={explain}
-                  onClick={() => Explain(!explain)}
+              <summary>خيارات القراءة والاستماع</summary>
+              <div className="pickers">
+                {" "}
+                <select
+                  aria-label="القارئ"
+                  value={reader}
+                  onChange={(e) => {
+                    stop();
+                    D(e.target.value);
+                  }}
                 >
-                  التفسير
-                </button>
+                  <option value="Alafasy_64kbps">العفاسي</option>
+                  <option value="Husary_64kbps">الحصري</option>
+                  <option value="Minshawy_Murattal_128kbps">المنشاوي</option>
+                </select>
                 <select
                   aria-label="عدد مرات سماع كل آية"
                   value={repeat}
@@ -678,172 +747,129 @@ export default function Quran({ pause, copy }) {
                   ))}
                   <option value={0}>تكرار مستمر</option>
                 </select>
-                <button onClick={() => copy(sel[5])}>نسخ</button>
+                <select
+                  aria-label="بداية التلاوة"
+                  value={sel ? rows.indexOf(sel) : 0}
+                  onChange={(e) => {
+                    stop();
+                    A(rows[+e.target.value]);
+                    End(0);
+                  }}
+                >
+                  {rows.map((v, i) => (
+                    <option key={i} value={i}>
+                      من {ref(v)}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="نهاية التلاوة"
+                  value={end}
+                  onChange={(e) => End(+e.target.value)}
+                >
+                  <option value={0}>بلا تحديد</option>
+                  {rows.map(
+                    (v, i) =>
+                      i >= rows.indexOf(sel) && (
+                        <option key={i} value={i + 1}>
+                          حتى {ref(v)}
+                        </option>
+                      ),
+                  )}
+                </select>
+              </div>
+              <div className="indexes">
+                <select
+                  aria-label="لون الصفحة"
+                  value={theme}
+                  onChange={(e) => Theme(e.target.value)}
+                >
+                  <option value="normal">لون الموقع</option>
+                  <option value="cream">ورق كريمي</option>
+                  <option value="midnight">ليلي</option>
+                </select>
                 <button
+                  aria-pressed={scan}
                   onClick={() => {
                     stop();
                     A(null);
+                    Failed(0);
+                    Practice(false);
+                    Scan(!scan);
+                    show(false);
+                    window.scrollTo(0, 0);
                   }}
                 >
-                  إلغاء
+                  {scan ? "النص التفاعلي" : "صفحة المصحف"}
                 </button>
               </div>
-            )}
-            {err && (
-              <small role="alert">
-                تعذّر تشغيل الصوت. تحقّق من الإنترنت أو غيّر القارئ.
-              </small>
-            )}
-          </div>
-          {explain && sel && <Tafsir key={ref(sel)} v={sel} />}
-          {pager}
-          <details
-            className="readOptions"
-            onToggle={(e) => {
-              if (e.currentTarget.open)
-                e.currentTarget.scrollIntoView({ block: "nearest" });
-            }}
-          >
-            <summary>خيارات القراءة والاستماع</summary>
-            <div className="pickers">
-              <select
-                aria-label="سرعة التلاوة"
-                value={speed}
-                onChange={(e) => {
-                  const rate = Number(e.target.value);
-                  Speed(rate);
-                  audio.current.defaultPlaybackRate =
-                    audio.current.playbackRate = rate;
-                }}
-              >
-                {[0.75, 1, 1.25, 1.5].map((rate) => (
-                  <option key={rate} value={rate}>
-                    السرعة {num(rate)}×
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="بداية التلاوة"
-                value={sel ? rows.indexOf(sel) : 0}
-                onChange={(e) => {
-                  stop();
-                  A(rows[+e.target.value]);
-                  End(0);
-                }}
-              >
-                {rows.map((v, i) => (
-                  <option key={i} value={i}>
-                    من {ref(v)}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="نهاية التلاوة"
-                value={end}
-                onChange={(e) => End(+e.target.value)}
-              >
-                <option value={0}>بلا تحديد</option>
-                {rows.map(
-                  (v, i) =>
-                    i >= rows.indexOf(sel) && (
-                      <option key={i} value={i + 1}>
-                        حتى {ref(v)}
-                      </option>
-                    ),
-                )}
-              </select>
-            </div>
-            <div className="indexes">
-              <select
-                aria-label="لون الصفحة"
-                value={theme}
-                onChange={(e) => Theme(e.target.value)}
-              >
-                <option value="normal">لون الموقع</option>
-                <option value="cream">ورق كريمي</option>
-                <option value="midnight">ليلي</option>
-              </select>
-              <button
-                aria-pressed={scan}
-                onClick={() => {
-                  stop();
-                  A(null);
-                  Failed(0);
-                  Practice(false);
-                  Scan(!scan);
-                  show(false);
-                  window.scrollTo(0, 0);
-                }}
-              >
-                {scan ? "النص التفاعلي" : "صفحة المصحف"}
-              </button>
-            </div>
-            <div className="indexes">
-              <button
-                aria-pressed={continuous}
-                onClick={() => Continuous(!continuous)}
-              >
-                متابعة التلاوة {continuous ? "✓" : "—"}
-              </button>
-              {navigator.wakeLock && (
+              <div className="indexes">
                 <button
-                  aria-pressed={keepAwake}
-                  onClick={() => keep(!keepAwake)}
+                  aria-pressed={continuous}
+                  onClick={() => Continuous(!continuous)}
                 >
-                  إبقاء الشاشة مضيئة {keepAwake ? "✓" : ""}
+                  متابعة التلاوة {continuous ? "✓" : "—"}
                 </button>
-              )}
-              {awakeFailed && (
-                <small role="status">
-                  تعذّر إبقاء الشاشة مضيئة. راجع إعدادات توفير الطاقة.
-                </small>
-              )}
+                {navigator.wakeLock && (
+                  <button
+                    aria-pressed={keepAwake}
+                    onClick={() => keep(!keepAwake)}
+                  >
+                    إبقاء الشاشة مضيئة {keepAwake ? "✓" : ""}
+                  </button>
+                )}
+                {awakeFailed && (
+                  <small role="status">
+                    تعذّر إبقاء الشاشة مضيئة. راجع إعدادات توفير الطاقة.
+                  </small>
+                )}
+                <button
+                  onClick={() => {
+                    let name = prompt("اسم العلامة", labels[p] || "");
+                    if (name !== null) {
+                      Labels({ ...labels, [p]: name.trim().slice(0, 55) });
+                      if (!marks.includes(p)) M([...marks, p]);
+                    }
+                  }}
+                >
+                  تسمية علامة
+                </button>
+              </div>
+              <small>
+                صور المصحف تحتاج إلى الإنترنت. أثناء الاستماع يظهر رقم الآية تحت
+                الصورة.
+              </small>
               <button
+                aria-pressed={practice}
                 onClick={() => {
-                  let name = prompt("اسم العلامة", labels[p] || "");
-                  if (name !== null) {
-                    Labels({ ...labels, [p]: name.trim().slice(0, 55) });
-                    if (!marks.includes(p)) M([...marks, p]);
-                  }
+                  Practice(!practice);
+                  show(false);
                 }}
               >
-                تسمية علامة
+                {practice ? "إنهاء المراجعة" : "مراجعة الحفظ · إخفاء الآيات"}
               </button>
-            </div>
-            <small>
-              صور المصحف تحتاج إلى الإنترنت. أثناء الاستماع يظهر رقم الآية تحت
-              الصورة.
-            </small>
-            <button
-              aria-pressed={practice}
-              onClick={() => {
-                Practice(!practice);
-                show(false);
-              }}
-            >
-              {practice ? "إنهاء المراجعة" : "مراجعة الحفظ · إخفاء الآيات"}
-            </button>
-          </details>
-          {daily && p === daily.start && (
-            <button
-              className="solid"
-              onClick={() => {
-                const final = p === daily.end;
-                setPlan({
-                  ...plan,
-                  day: plan.day + Number(final),
-                  next: final ? null : p + 1,
-                });
-                if (final) location.hash = "daily";
-                else go(p + 1);
-              }}
-            >
-              {p === daily.end
-                ? "أتممت آخر صفحة في الورد"
-                : "قرأت صفحة " + num(p) + " · متابعة الورد"}
-            </button>
-          )}
-        </ReaderSheet>
+            </details>
+            {daily && p === daily.start && (
+              <button
+                className="solid"
+                onClick={() => {
+                  const final = p === daily.end;
+                  setPlan({
+                    ...plan,
+                    day: plan.day + Number(final),
+                    next: final ? null : p + 1,
+                  });
+                  if (final) location.hash = "daily";
+                  else go(p + 1);
+                }}
+              >
+                {p === daily.end
+                  ? "أتممت آخر صفحة في الورد"
+                  : "قرأت صفحة " + num(p) + " · متابعة الورد"}
+              </button>
+            )}
+          </ReaderSheet>
+        </>
       )}
       <div
         onClick={() => {

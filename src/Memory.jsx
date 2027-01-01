@@ -6,7 +6,7 @@ if (navigator.serviceWorker?.controller)
     "controllerchange",
     () => {
       if (
-        !document.querySelector(".immersive,dialog[open]") &&
+        !document.querySelector(".immersive,dialog[open],html[data-saving]") &&
         Array.from(document.querySelectorAll("audio")).every((a) => a.paused)
       )
         location.reload();
@@ -40,6 +40,14 @@ if ("serviceWorker" in navigator && location.protocol !== "file:")
         document.addEventListener("visibilitychange", check);
         window.addEventListener("online", check);
         if (reg.waiting) reg.waiting.postMessage("activate");
+        if (reg.installing)
+          reg.installing.addEventListener("statechange", (e) => {
+            if (
+              e.target.state === "installed" &&
+              navigator.serviceWorker.controller
+            )
+              e.target.postMessage("activate");
+          });
         reg.addEventListener("updatefound", () => {
           const w = reg.installing;
           w?.addEventListener("statechange", () => {
@@ -48,7 +56,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:")
           });
         });
       })
-      .catch(() => {}),
+      .catch(() => window.dispatchEvent(new Event("offlinefailed"))),
   );
 function download(blob, name) {
   const a = document.createElement("a");
@@ -116,6 +124,9 @@ const mobile =
   ios ||
   navigator.userAgentData?.mobile ||
   /Android|Mobile|Windows Phone/i.test(navigator.userAgent);
+const embedded = /Instagram|FBAN|FBAV|TikTok|Bytedance|; wv\)/i.test(
+  navigator.userAgent,
+);
 const standalone = matchMedia("(display-mode: standalone)");
 export function AppEntry({ children }) {
   const [app, setApp] = S(() => standalone.matches || !!navigator.standalone);
@@ -123,6 +134,16 @@ export function AppEntry({ children }) {
     [busy, Busy] = S(false),
     [status, Status] = S("");
   const [installed, Installed] = S(false);
+  const [online, Online] = S(navigator.onLine);
+  E(() => {
+    const update = () => Online(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
   E(() => {
     const mode = () => setApp(standalone.matches || !!navigator.standalone);
     const available = () => {
@@ -190,8 +211,19 @@ export function AppEntry({ children }) {
         {!installed && (
           <p>على الهاتف، افتح المصحف والتلاوات والأذكار من تطبيق أثر.</p>
         )}
+        {!online && <p role="alert">اتصل بالإنترنت لإتمام التثبيت.</p>}
+        {embedded && !installed && (
+          <p role="status">
+            أنت داخل متصفح تطبيق آخر. افتح القائمة واختر «فتح في المتصفح»، أو
+            انسخ الرابط بالأسفل.
+          </p>
+        )}
         {ready && !installed && (
-          <button className="solid" disabled={busy} onClick={install}>
+          <button
+            className="solid"
+            disabled={busy || !online}
+            onClick={install}
+          >
             {busy ? "جارٍ التثبيت…" : "تثبيت الآن"}
           </button>
         )}
@@ -205,6 +237,18 @@ export function AppEntry({ children }) {
         )}
         {!installed && (
           <small>لو التطبيق عندك، افتح «أثر» من الشاشة الرئيسية.</small>
+        )}
+        {!installed && (
+          <details>
+            <summary>التثبيت لم يكتمل؟</summary>
+            <p>
+              استخدم نافذة عادية خارج التصفح الخاص، وتأكد من توفر مساحة واتصال
+              مستقر. لو التطبيق مثبت، ابحث عن «أثر» في تطبيقات الهاتف.
+            </p>
+            <button disabled={!online} onClick={() => location.reload()}>
+              إعادة المحاولة
+            </button>
+          </details>
         )}
         <button
           className="copyInstall"
@@ -233,13 +277,27 @@ export function Install() {
     ),
     [show, Show] = S(false),
     [install, I] = S(!!offer),
-    [offline, O] = S(false);
+    [offline, O] = S(false),
+    [failed, Failed] = S(false);
   E(() => {
     const ready = () => I(true);
     window.addEventListener("installready", ready);
-    if (location.protocol !== "file:")
-      navigator.serviceWorker?.ready.then(() => O(true));
-    return () => window.removeEventListener("installready", ready);
+    const fail = () => Failed(true);
+    window.addEventListener("offlinefailed", fail);
+    const timeout = setTimeout(fail, 20000);
+    if (!navigator.serviceWorker) fail();
+    else
+      navigator.serviceWorker.ready
+        .then(() => {
+          clearTimeout(timeout);
+          O(true);
+        })
+        .catch(fail);
+    return () => {
+      clearTimeout(timeout);
+      window.removeEventListener("offlinefailed", fail);
+      window.removeEventListener("installready", ready);
+    };
   }, []);
 
   E(() => {
@@ -291,7 +349,9 @@ export function Install() {
               ? "تم حفظ نص المصحف والأذكار للقراءة بدون إنترنت."
               : location.protocol === "file:"
                 ? "التثبيت متاح من النسخة المنشورة فقط."
-                : "انتظر اكتمال حفظ النصوص قبل قطع الإنترنت."}{" "}
+                : failed
+                  ? "لم نتأكد من حفظ النصوص. راجع المساحة والاتصال ثم أعد فتح التطبيق."
+                  : "انتظر اكتمال حفظ النصوص قبل قطع الإنترنت."}{" "}
             صور الصفحات والصوت غير المحفوظ يحتاجان إلى الإنترنت.
           </small>
         </div>

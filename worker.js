@@ -1,30 +1,41 @@
-async function installAssets() {
-  const cache = await caches.open(cacheName);
-  const previous = (await caches.keys()).filter(
-    (name) => name.startsWith("athar-abi-") && name !== cacheName,
-  );
-  const missing = [];
-  for (const path of assets) {
-    // Only Vite assets carry content hashes. Refresh the unversioned shell.
-    let hit;
-    if (path.startsWith("assets/")) {
-      for (const name of previous) {
-        hit = await (await caches.open(name)).match(path);
-        if (hit) break;
+self.addEventListener("install", (event) =>
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(cacheName);
+      const existing = (await caches.keys()).filter(
+        (k) => k.startsWith("athar-abi-") && k !== cacheName,
+      );
+      if (!existing.length) return cache.addAll(assets);
+      const old = await caches.open(existing.at(-1));
+      const missing = [];
+      try {
+        for (const path of assets) {
+          const hit = path.startsWith("assets/") && (await old.match(path));
+          if (hit) await cache.put(path, hit);
+          else missing.push(path);
+        }
+        await cache.addAll(missing);
+      } catch (e) {
+        await caches.delete(cacheName);
+        throw e;
       }
-    }
-    if (hit) await cache.put(path, hit);
-    else missing.push(path);
-  }
-  await cache.addAll(missing);
-}
-self.addEventListener("install", (event) => event.waitUntil(installAssets()));
+    })(),
+  ),
+);
 self.addEventListener("activate", (event) =>
   event.waitUntil(
     (async () => {
       for (const name of await caches.keys())
         if (name.startsWith("athar-abi-") && name !== cacheName)
           await caches.delete(name);
+      if ((await caches.keys()).includes("athar-recordings-v1")) {
+        const audio = await caches.open("athar-recordings-v1");
+        await audio.delete(self.registration.scope+"audio/20261231_083411-2.mp3",{ignoreSearch:true});
+        await audio.delete(
+          self.registration.scope + "audio/full-recording.m4a",
+          { ignoreSearch: true },
+        );
+      }
       await self.clients.claim();
     })(),
   ),
@@ -57,17 +68,23 @@ self.addEventListener("message", (event) => {
   if (event.data === "activate") event.waitUntil(self.skipWaiting());
 });
 async function recording(request) {
-  const cache = await caches.open("athar-recordings-v1");
-  const response = await cache.match(request.url);
+  let response;
+  try {
+    response = await (
+      await caches.open("athar-recordings-v1")
+    ).match(request.url);
+  } catch {
+    return fetch(request);
+  }
   if (!response) return fetch(request);
   const range = request.headers.get("range");
   if (!range) return response;
-  const match = /^bytes=(\d+)-(\d*)$/.exec(range);
-  if (!match) return response;
-  const bytes = await response.arrayBuffer(),
-    size = bytes.byteLength,
-    start = +match[1],
-    end = match[2] ? Math.min(size - 1, +match[2]) : size - 1;
+  const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+  if (!match || (!match[1] && !match[2])) return response;
+  const bytes = await response.blob(),
+    size = bytes.size,
+    start = match[1] ? +match[1] : Math.max(0, size - Number(match[2])),
+    end = match[1] && match[2] ? Math.min(size - 1, +match[2]) : size - 1;
   if (start > end)
     return new Response(null, {
       status: 416,

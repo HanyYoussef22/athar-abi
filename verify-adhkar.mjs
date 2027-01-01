@@ -8,10 +8,12 @@ const code=buildSync({stdin:{contents:src+"\nexport {books,periods};",resolveDir
 const m={exports:{}};
 Function("module","require",code)(m,require);
 const {books,periods}=m.exports;
-assert.equal(books.length,36);
+assert.equal(books.length,37);
 assert.equal(periods.length,books.length);
 const ids=new Set();
-for(const book of books){
+assert.equal(books.at(-1).length,9);
+for(const [title,n,x,id,benefit,ref] of books.at(-1))assert(title&&x&&id===null&&benefit&&/^(bukhari|muslim):[0-9]+a?$/.test(ref)&&[1,3,100].includes(n));
+for(const book of books.slice(0,-1)){
   assert(book.length);
   for(const [title,n,x,id] of book){
     assert(title.trim() && x.trim() && Number.isInteger(n) && n>=1 && Number.isInteger(id));
