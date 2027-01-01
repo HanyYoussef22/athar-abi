@@ -42,6 +42,12 @@ self.addEventListener("activate", (event) =>
 );
 self.addEventListener("fetch", (event) => {
   const request = event.request;
+  if (request.method === "GET" && request.mode === "navigate" &&
+      ["", "index.html", "open.html"].some(path =>
+        request.url.split(/[?#]/)[0] === self.registration.scope + path)) {
+    event.respondWith(new Response(shell, {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}}));
+    return;
+  }
   if (
     request.method === "GET" &&
     request.url.startsWith(self.registration.scope + "audio/")
